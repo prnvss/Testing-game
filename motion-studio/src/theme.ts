@@ -1,7 +1,8 @@
 import {defineTheme} from '@astryxdesign/core/theme';
 import {neutralTheme} from '@astryxdesign/theme-neutral/built';
 import '@astryxdesign/theme-neutral/theme.css';
-import '@astryxdesign/theme-neutral/fonts.css';
+// The theme's Google-hosted font is not imported: the studio theme uses the
+// system font stack, so the app needs no network access at all.
 
 /** Pro-app dark theme: graphite surfaces, system blue accent, SF type. */
 export const studioTheme = defineTheme({

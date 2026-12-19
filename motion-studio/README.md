@@ -16,6 +16,22 @@ Open **http://localhost:5181**. `npm start` builds the app and starts the local 
 
 To work on the code with hot reload, use `npm run dev` and open http://localhost:5180. Vite sends `/api` to the export server on 5181.
 
+### Offline use
+
+Motion Studio makes no internet requests: fonts, the app and all encoding are local. To get a portable copy that runs without internet and without `npm install`, run:
+
+```bash
+npm run package
+```
+
+This creates `release/motion-studio-offline.zip` (under 0.5 MB). It holds the prebuilt app, the export server and double-click launchers:
+
+- `Start Motion Studio (Mac).command`
+- `Start Motion Studio (Windows).bat`
+- `start-linux.sh`
+
+Unzip it anywhere and double-click the launcher; your browser opens the app. The only requirements are Node.js, plus ffmpeg for ProRes/DNxHR. In Chrome or Edge you can also use *Install app* in the address bar to get Motion Studio in its own window.
+
 Without the server (or ffmpeg), the editor still works. MP4 export then runs in the browser through WebCodecs, and ProRes/DNxHR are unavailable.
 
 ## Workflow

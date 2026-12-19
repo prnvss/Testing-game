@@ -1,0 +1,10 @@
+{
+  "name": "Motion Studio",
+  "short_name": "Motion Studio",
+  "description": "Motion-graphics editor with ProRes, DNxHR and 4K export.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1C1C1E",
+  "theme_color": "#1C1C1E",
+  "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

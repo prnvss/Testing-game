@@ -14,7 +14,7 @@
  *   composite – the browser renders complete frames (needed when effects such as glass,
  *               blur or transitions process the footage itself) and ffmpeg encodes them.
  *
- * Run:  node server/export-server.mjs  [--port 5181] [--dev]
+ * Run:  node server/export-server.mjs  [--port 5181] [--dev] [--open]
  */
 import {spawn, spawnSync} from 'node:child_process';
 import {createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
@@ -231,7 +231,7 @@ function startJob(body) {
 // ---------------------------------------------------------------------------
 // HTTP helpers
 // ---------------------------------------------------------------------------
-const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.woff2': 'font/woff2', '.ico': 'image/x-icon'};
+const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'};
 
 function send(res, status, body, headers = {}) {
   const isObj = body !== null && typeof body === 'object' && !Buffer.isBuffer(body);
@@ -422,4 +422,26 @@ http
     console.log(`\n  Motion Studio server  →  http://localhost:${PORT}${DEV ? '  (API only, dev mode)' : ''}`);
     console.log(`  ffmpeg: ${FF.ok ? FF.version : 'NOT FOUND — install ffmpeg to export ProRes/DNxHR'}`);
     console.log(`  exports are written to ${EXPORT_DIR}\n`);
+    if (args.includes('--open')) openBrowser(`http://localhost:${PORT}`);
+  })
+  .on('error', e => {
+    if (e.code === 'EADDRINUSE') {
+      // Already running (e.g. the launcher was double-clicked twice): just open it.
+      console.log(`  Motion Studio is already running on port ${PORT}.`);
+      if (args.includes('--open')) openBrowser(`http://localhost:${PORT}`);
+      setTimeout(() => process.exit(0), 500);
+    } else throw e;
   });
+
+function openBrowser(url) {
+  const [cmd, argv] =
+    process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
+  const fallback = () => console.log(`  Open ${url} in your browser.`);
+  try {
+    const child = spawn(cmd, argv, {stdio: 'ignore', detached: true});
+    child.on('error', fallback);
+    child.unref();
+  } catch {
+    fallback();
+  }
+}

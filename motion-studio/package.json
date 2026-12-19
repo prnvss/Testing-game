@@ -7,7 +7,8 @@
     "dev": "node server/export-server.mjs --dev & vite",
     "build": "tsc -b && vite build",
     "start": "npm run build && node server/export-server.mjs",
-    "serve": "node server/export-server.mjs"
+    "serve": "node server/export-server.mjs",
+    "package": "npm run build && node scripts/package-offline.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.6.8",
