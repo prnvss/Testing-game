@@ -1,5 +1,5 @@
 import {useMemo, useRef, useState} from 'react';
-import {Film, Image as ImageIcon, Layers, Search, Shapes, Sparkles, Type, Upload, PanelsTopLeft, ChartColumn, PenTool, Sun, Wand2, Spline} from 'lucide-react';
+import {Clapperboard, Film, Image as ImageIcon, Layers, Search, Shapes, Sparkles, Type, Upload, PanelsTopLeft, ChartColumn, PenTool, Sun, Wand2, Spline} from 'lucide-react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
@@ -17,6 +17,7 @@ import {CATEGORIES, type Category} from '../presets/types';
 import {ASSET_MIME, PRESET_MIME} from './Stage';
 
 const CAT_ICON: Record<Category, typeof Type> = {
+  'Studio Styles': Clapperboard,
   'Kinetic Type': Type,
   'UI & Glass': PanelsTopLeft,
   'Morph & Shapes': Shapes,

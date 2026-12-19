@@ -23,6 +23,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
+import {analysisStatus, downloadModel, downloadStatus, startAnalysis, whisperInfo} from './analyze.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -34,6 +35,7 @@ const PORT = Number(argVal('--port', process.env.PORT || 5181));
 const DEV = args.includes('--dev');
 const DATA = path.resolve(argVal('--data', process.env.MOTION_STUDIO_DATA || path.join(ROOT, '.studio-data')));
 const MEDIA_DIR = path.join(DATA, 'media');
+const LUT_DIR = path.join(DATA, 'luts');
 const EXPORT_DIR = path.resolve(argVal('--exports', process.env.MOTION_STUDIO_EXPORTS || path.join(ROOT, 'exports')));
 const DIST = path.join(ROOT, 'dist');
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
@@ -138,6 +140,78 @@ function fpsArg(fps) {
 const BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 const toYuv = pix => `scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int,format=${pix}`;
 
+const num = v => (Math.round(Number(v) * 1e6) / 1e6).toString();
+/** Escapes a path for use inside a quoted filtergraph option. */
+const fpath = f => `'${f.replace(/\\/g, '/').replace(/'/g, "'\\''").replace(/:/g, '\\:')}'`;
+
+/**
+ * Video chain for the base clip in overlay mode, applied to the untouched
+ * original at 10/16-bit:
+ *   select   – keep only the frames of each kept segment (jump cuts),
+ *   setpts   – close the gaps,
+ *   lut3d    – the colour look (same maths as the preview, baked to a .cube),
+ *   scale    – per-frame punch-in zoom (eval=frame, piecewise in output time),
+ *   crop     – window centred on the subject, clamped to the frame,
+ *   noise    – film grain.
+ */
+function baseChain(job, W, H) {
+  const F = fpsArg(job.fps);
+  const fps = job.fps;
+  const h = 0.5 / fps;
+  const b = job.base || {segments: [{in: job.rangeStart, out: job.rangeStart + job.duration, zoom: 1}]};
+  const seek = job.baseSeek || 0;
+  const segs = (b.segments.length ? b.segments : [{in: 0, out: job.duration, zoom: 1}]).map(s => ({...s, in: s.in - seek, out: s.out - seek}));
+  const parts = [`[0:v]setpts=PTS-STARTPTS,fps=${F}`];
+  const plain = segs.length === 1 && Math.abs(segs[0].in - 0) < 1e-6 && !segs[0].zoomEnd && segs[0].zoom === 1;
+  if (!plain) {
+    const sel = segs.map(s => `gte(t,${num(s.in - h)})*lt(t,${num(s.out - h)})`).join('+');
+    parts.push(`select='${sel}'`, `setpts=N/(${F})/TB`);
+  }
+  parts.push(`scale=${W}:${H}:flags=lanczos+accurate_rnd+full_chroma_int,setsar=1`);
+  if (b.cubeFile) {
+    parts.push('scale=in_color_matrix=bt709:in_range=tv:flags=accurate_rnd+full_chroma_int,format=gbrp16le', `lut3d=file=${fpath(b.cubeFile)}:interp=tetrahedral`);
+  }
+  parts.push('scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv444p10le');
+  // Zoom as a function of output time.
+  let t = 0;
+  const terms = [];
+  for (const s of segs) {
+    const d = s.out - s.in;
+    const z0 = s.zoom ?? 1, z1 = s.zoomEnd ?? z0;
+    if (Math.abs(z0 - 1) > 1e-4 || Math.abs(z1 - 1) > 1e-4) {
+      const ramp = Math.abs(z1 - z0) > 1e-5 ? `${num(z0 - 1)}+${num(z1 - z0)}*(t-${num(t)})/${num(d)}` : num(z0 - 1);
+      terms.push(`gte(t,${num(t - h)})*lt(t,${num(t + d - h)})*(${ramp})`);
+    }
+    t += d;
+  }
+  if (terms.length) {
+    const Z = `(1+${terms.join('+')})`;
+    const fx = num(b.focus?.x ?? 0.5), fy = num(b.focus?.y ?? 0.5);
+    parts.push(
+      `scale=w='2*trunc(${W}*${Z}/2)':h='2*trunc(${H}*${Z}/2)':eval=frame:flags=lanczos+accurate_rnd+full_chroma_int`,
+      `crop=${W}:${H}:x='clip(${fx}*iw-${W}/2,0,iw-${W})':y='clip(${fy}*ih-${H}/2,0,ih-${H})'`,
+    );
+  }
+  if (b.grain > 0.001) parts.push(`noise=alls=${Math.max(1, Math.round(b.grain * 9))}:allf=t`);
+  return parts.join(',');
+}
+
+/** Dialogue: each kept segment trimmed with 4 ms fades, joined back to back. */
+function audioChain(idx, au, seek = 0) {
+  const segs = (au.segments?.length ? au.segments : [{in: au.trimIn ?? 0, out: (au.trimIn ?? 0) + au.duration}]).map(s => ({in: s.in - seek, out: s.out - seek}));
+  const n = segs.length;
+  const f = 0.004;
+  let g = `[${idx}:a]aresample=48000,aformat=channel_layouts=stereo${n > 1 ? `,asplit=${n}${segs.map((_, i) => `[as${i}]`).join('')}` : '[as0]'};`;
+  segs.forEach((s, i) => {
+    const d = s.out - s.in;
+    g += `[as${i}]atrim=start=${num(s.in)}:end=${num(s.out)},asetpts=PTS-STARTPTS,afade=t=in:d=${f},afade=t=out:st=${num(Math.max(0, d - f))}:d=${f}[ag${i}];`;
+  });
+  g += n > 1 ? `${segs.map((_, i) => `[ag${i}]`).join('')}concat=n=${n}:v=0:a=1[dlg0]` : `[ag0]anull[dlg0]`;
+  const delayMs = Math.max(0, Math.round((au.offset || 0) * 1000));
+  g += `;[dlg0]adelay=${delayMs}:all=1,volume=${au.volume ?? 1},apad[dlg]`;
+  return g;
+}
+
 /** Build the ffmpeg command line for an export job. */
 function buildArgs(job, outFile) {
   const fmt = FORMATS[job.format];
@@ -151,11 +225,14 @@ function buildArgs(job, outFile) {
   if (job.mode === 'overlay') {
     const base = media.get(job.baseMediaId);
     if (!base) throw new Error('Base media not found on server');
-    a.push('-ss', String(job.rangeStart), '-t', String(job.duration), '-i', base.path);
+    const first = job.base?.segments?.[0]?.in ?? 0;
+    job.baseSeek = Math.max(0, Math.floor(first - 1));
+    if (job.baseSeek > 0) a.push('-ss', String(job.baseSeek));
+    a.push('-i', base.path);
     a.push(...rawIn);
     inputs = 2;
     filter =
-      `[0:v]fps=${fpsArg(fps)},scale=${W}:${H}:flags=lanczos+accurate_rnd+full_chroma_int,setsar=1,format=yuv444p10le[base];` +
+      `${baseChain(job, W, H)}[base];` +
       `[1:v]scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuva444p10le[ov];` +
       `[base][ov]overlay=format=yuv444p10:eof_action=pass:shortest=0,format=${pix}[v]`;
   } else {
@@ -163,17 +240,37 @@ function buildArgs(job, outFile) {
     inputs = 1;
     filter = `[0:v]${toYuv(pix)}[v]`;
   }
-  let audioMap = null;
+  const buses = [];
   if (job.audio) {
     const src = media.get(job.audio.mediaId);
-    if (src && src.probe.hasAudio) {
-      a.push('-ss', String(Math.max(0, job.audio.trimIn)), '-t', String(job.audio.duration), '-i', src.path);
-      const delayMs = Math.max(0, Math.round(job.audio.offset * 1000));
-      const vol = job.audio.volume ?? 1;
-      filter += `;[${inputs}:a]aresample=48000,adelay=${delayMs}:all=1,volume=${vol},apad[a]`;
-      audioMap = '[a]';
+    if (src && src.probe?.hasAudio) {
+      const seek = Math.max(0, Math.floor((job.audio.segments?.[0]?.in ?? 0) - 1));
+      if (seek > 0) a.push('-ss', String(seek));
+      a.push('-i', src.path);
+      filter += ';' + audioChain(inputs, job.audio, seek);
+      buses.push('dlg');
       inputs++;
     }
+  }
+  for (const key of ['music', 'sfx']) {
+    const st = job[key] && media.get(job[key].mediaId);
+    if (!st) continue;
+    a.push('-i', st.path);
+    filter += `;[${inputs}:a]aresample=48000,aformat=channel_layouts=stereo,apad[${key}0]`;
+    inputs++;
+    if (key === 'music' && job.music.duck && buses.includes('dlg')) {
+      // Duck the bed whenever the dialogue is speaking.
+      filter += `;[dlg]asplit=2[dlg][dlgsc];[music0][dlgsc]sidechaincompress=threshold=0.02:ratio=8:attack=40:release=450:makeup=1[music]`;
+    } else filter += `;[${key}0]anull[${key}]`;
+    buses.push(key);
+  }
+  let audioMap = null;
+  if (buses.length) {
+    let mix = buses.length > 1 ? `;${buses.map(b => `[${b}]`).join('')}amix=inputs=${buses.length}:normalize=0:duration=longest[mix]` : `;[${buses[0]}]anull[mix]`;
+    if (job.loudness != null) mix += `;[mix]loudnorm=I=${Number(job.loudness)}:TP=-1.5:LRA=11,aresample=48000[aout]`;
+    else mix += ';[mix]anull[aout]';
+    filter += mix;
+    audioMap = '[aout]';
   }
   a.push('-filter_complex', filter, '-map', '[v]');
   if (audioMap) a.push('-map', audioMap, ...fmt.audio);
@@ -200,6 +297,13 @@ function startJob(body) {
   const out = path.join(EXPORT_DIR, file);
   const job = {...body, width: W, height: H, id, file, out, frames: 0, next: 0, turn: new EventEmitter(), done: false, error: null, log: ''};
   job.turn.setMaxListeners(0);
+  if (job.base?.cube) {
+    mkdirSync(LUT_DIR, {recursive: true});
+    job.base.cubeFile = path.join(LUT_DIR, `${id}.cube`);
+    writeFileSync(job.base.cubeFile, String(job.base.cube));
+    delete job.base.cube;
+  }
+  if (job.mode === 'overlay' && !job.base) job.base = {segments: [{in: job.rangeStart, out: job.rangeStart + job.duration, zoom: 1}]};
   const argv = buildArgs(job, out);
   console.log(`[export ${id.slice(0, 8)}] ${FFMPEG} ${argv.join(' ')}`);
   const proc = spawn(FFMPEG, argv, {stdio: ['pipe', 'ignore', 'pipe']});
@@ -280,7 +384,7 @@ async function handle(req, res) {
   const p = url.pathname;
   if (req.method === 'OPTIONS') return send(res, 204, '');
 
-  if (p === '/api/health') return send(res, 200, {ok: true, ffmpeg: FF, exportDir: EXPORT_DIR, formats: Object.fromEntries(Object.entries(FORMATS).map(([k, v]) => [k, v.label]))});
+  if (p === '/api/health') return send(res, 200, {ok: true, whisper: whisperInfo(DATA), ffmpeg: FF, exportDir: EXPORT_DIR, formats: Object.fromEntries(Object.entries(FORMATS).map(([k, v]) => [k, v.label]))});
 
   // Upload an original media file (raw body). Streams to disk, then probes it.
   if (p === '/api/media' && req.method === 'POST') {
@@ -335,6 +439,30 @@ async function handle(req, res) {
     const item = media.get(m[1]);
     return item && existsSync(item.path) ? send(res, 200, {id: item.id, name: item.name, probe: item.probe}) : send(res, 404, {error: 'not found'});
   }
+
+  // Auto Edit: analyse footage (speech, pauses, cuts, subject, transcript).
+  if ((m = /^\/api\/media\/([\w-]+)\/analyze$/.exec(p)) && req.method === 'POST') {
+    const item = media.get(m[1]);
+    if (!item) return send(res, 404, {error: 'not found'});
+    const body = await readJson(req);
+    const j = startAnalysis({item, dataDir: DATA, ffmpeg: FFMPEG, transcribe: body.transcribe !== false, force: Boolean(body.force)});
+    return send(res, 200, {done: j.done, phase: j.phase, progress: j.progress, error: j.error, result: j.done ? j.result : undefined});
+  }
+  if ((m = /^\/api\/media\/([\w-]+)\/analysis$/.exec(p))) {
+    const item = media.get(m[1]);
+    const j = item && analysisStatus(item);
+    if (!j) return send(res, 404, {error: 'no analysis'});
+    return send(res, 200, {done: j.done, phase: j.phase, progress: j.progress, error: j.error, result: j.done ? j.result : undefined});
+  }
+  if (p === '/api/whisper/download' && req.method === 'POST') {
+    try {
+      const st = downloadModel(DATA, (await readJson(req)).model || 'base.en');
+      return send(res, 200, st);
+    } catch (e) {
+      return send(res, 400, {error: String(e.message || e)});
+    }
+  }
+  if ((m = /^\/api\/whisper\/download\/([\w.-]+)$/.exec(p))) return send(res, 200, downloadStatus(m[1]) || {error: 'none'});
 
   if (p === '/api/export/start' && req.method === 'POST') {
     try {

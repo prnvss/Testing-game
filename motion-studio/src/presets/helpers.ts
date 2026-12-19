@@ -1,3 +1,4 @@
+import {CODE, CONDENSED, EDITORIAL, EXTENDED} from './fonts';
 import type {Ctx} from './types';
 
 export const FONT_STACK =
@@ -9,6 +10,10 @@ export const FONT_OPTIONS = [
   {value: 'serif', label: 'New York / Serif'},
   {value: 'mono', label: 'SF Mono / Mono'},
   {value: 'rounded', label: 'SF Pro Rounded'},
+  {value: 'editorial', label: 'Editorial serif (Instrument Serif)'},
+  {value: 'condensed', label: 'Condensed caps (Anton)'},
+  {value: 'extended', label: 'Extended (Archivo Expanded)'},
+  {value: 'code', label: 'Code mono (JetBrains Mono)'},
 ];
 
 export function fontFamily(name: string) {
@@ -19,12 +24,21 @@ export function fontFamily(name: string) {
       return MONO_STACK;
     case 'rounded':
       return '"SF Pro Rounded", ui-rounded, "Nunito", ' + FONT_STACK;
+    case 'editorial':
+      return EDITORIAL;
+    case 'condensed':
+      return CONDENSED;
+    case 'extended':
+      return EXTENDED;
+    case 'code':
+      return CODE;
     default:
       return FONT_STACK;
   }
 }
 
-export const font = (size: number, weight: number | string = 600, family = 'sans') => `${weight} ${size}px ${fontFamily(family)}`;
+export const font = (size: number, weight: number | string = 600, family = 'sans') =>
+  family === 'extended' ? `${weight} expanded ${size}px ${EXTENDED}` : `${weight} ${size}px ${fontFamily(family)}`;
 
 let measureCtx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null = null;
 function mctx() {

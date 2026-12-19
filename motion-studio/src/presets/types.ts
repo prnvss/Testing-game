@@ -1,6 +1,7 @@
-import type {Layer, ParamValue, Params} from '../engine/types';
+import type {Look, Layer, ParamValue, Params} from '../engine/types';
 
 export type Category =
+  | 'Studio Styles'
   | 'Kinetic Type'
   | 'UI & Glass'
   | 'Morph & Shapes'
@@ -12,6 +13,7 @@ export type Category =
   | 'Media';
 
 export const CATEGORIES: Category[] = [
+  'Studio Styles',
   'Kinetic Type',
   'UI & Glass',
   'Morph & Shapes',
@@ -55,6 +57,11 @@ export interface FrameInfo {
   /** Media frame for media layers. */
   media: CanvasImageSource | null;
   mediaSize: {w: number; h: number};
+  /** Video layers: punch-in zoom at this frame (1 = none) and the point it zooms towards (0–1). */
+  mediaZoom: number;
+  mediaFocus: {x: number; y: number};
+  /** Video layers: colour look to apply to the footage. */
+  look?: Look;
   /**
    * Draws everything beneath this layer, in composition space, ignoring the layer's own transform.
    * Call inside a clip to make glass, refraction or text-clipping effects.

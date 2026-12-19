@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Download, FolderOpen, Grid3x3, Redo2, Save, Sparkles, Undo2, Upload, Clapperboard} from 'lucide-react';
+import {Download, FolderOpen, Grid3x3, Redo2, Save, Sparkles, Undo2, Upload, Clapperboard, Wand2, SlidersHorizontal, ListChecks} from 'lucide-react';
+import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
@@ -10,6 +11,8 @@ import {Layout, LayoutContent, LayoutHeader, LayoutPanel, StackItem, VStack} fro
 import {Selector} from '@astryxdesign/core/Selector';
 import {ToggleButton} from '@astryxdesign/core/ToggleButton';
 import {Toolbar} from '@astryxdesign/core/Toolbar';
+import {AutoEditDialog} from './components/AutoEditDialog';
+import {EditReport} from './components/EditReport';
 import {ExportDialog} from './components/ExportDialog';
 import {Inspector} from './components/Inspector';
 import {Library} from './components/Library';
@@ -47,6 +50,8 @@ export default function App() {
   const {project, update, undo, redo, replace, endGesture, canUndo, canRedo} = useProjectStore(() => restored.current?.project ?? buildDemo());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [sideTab, setSideTab] = useState('inspector');
   const [importing, setImporting] = useState<string | null>(null);
   const [notice, setNotice] = useState<{status: 'info' | 'error' | 'success' | 'warning'; title: string; description?: string} | null>(null);
   const [missing, setMissing] = useState<MediaAsset[]>([]);
@@ -150,7 +155,7 @@ export default function App() {
       const newId = uid();
       update(pr => {
         const asset = pr.assets.find(a => a.id === assetId);
-        if (!asset) return pr;
+        if (!asset || asset.kind === 'audio') return pr;
         const type = asset.kind === 'video' ? 'media-video' : asset.kind === 'svg' ? 'media-svg' : 'media-image';
         const layer = {...createLayer(type, pr, {time, asset, x, y}), id: newId};
         // Videos go under the graphics; stills go on top.
@@ -201,6 +206,24 @@ export default function App() {
       setImporting(null);
     },
     [update, addAssetLayer],
+  );
+
+  /** Import for Auto Edit: adds the asset without touching the timeline. */
+  const importForAuto = useCallback(
+    async (file: File) => {
+      setImporting(`Importing ${file.name}…`);
+      try {
+        const asset = await importFile(file, setImporting);
+        update(p => ({...p, assets: [...p.assets, asset]}));
+        return asset;
+      } catch (e) {
+        setNotice({status: 'error', title: `Couldn’t import ${file.name}`, description: String((e as Error).message ?? e)});
+        return null;
+      } finally {
+        setImporting(null);
+      }
+    },
+    [update],
   );
 
   const deleteLayer = useCallback(
@@ -375,6 +398,7 @@ export default function App() {
             <IconButton label="Open project" tooltip="Open project (.motion.json)" size="sm" variant="ghost" icon={<Icon icon={FolderOpen} />} onClick={() => openRef.current?.click()} />
             <IconButton label="Save project (⌘S)" tooltip="Save project · ⌘S" size="sm" variant="ghost" icon={<Icon icon={Save} />} onClick={saveProject} />
             <Badge label={serverOk ? `ffmpeg ready${server.health?.ffmpeg.ok ? '' : ' (missing!)'}` : 'Browser-only mode'} variant={serverOk && server.health?.ffmpeg.ok ? 'success' : 'warning'} />
+            <Button label="Auto Edit" size="sm" variant="secondary" icon={<Icon icon={Wand2} />} tooltip="Edit your video automatically in a creator style" onClick={() => setAutoOpen(true)} />
             <Button label="Export" size="sm" variant="primary" icon={<Icon icon={Download} />} onClick={() => setExportOpen(true)} isDisabled={!project.layers.length} />
           </>
         }
@@ -404,7 +428,15 @@ export default function App() {
         }
         end={
           <LayoutPanel width={330} hasDivider padding={0} label="Inspector">
-            <Inspector project={project} layer={selected} update={update} onDelete={deleteLayer} onDuplicate={duplicateLayer} />
+            <VStack gap={0} height="100%" style={{minHeight: 0}}>
+              <TabList value={sideTab} onChange={setSideTab} layout="fill" hasDivider size="sm">
+                <Tab value="inspector" label="Inspector" icon={<Icon icon={SlidersHorizontal} />} />
+                <Tab value="report" label="Edit report" icon={<Icon icon={ListChecks} />} />
+              </TabList>
+              <StackItem size="fill" style={{minHeight: 0}}>
+                {sideTab === 'inspector' ? <Inspector project={project} layer={selected} update={update} onDelete={deleteLayer} onDuplicate={duplicateLayer} /> : <EditReport project={project} />}
+              </StackItem>
+            </VStack>
           </LayoutPanel>
         }
         content={
@@ -445,6 +477,21 @@ export default function App() {
           </LayoutContent>
         }
       />
+      {autoOpen && (
+        <AutoEditDialog
+          isOpen={autoOpen}
+          onClose={() => setAutoOpen(false)}
+          assets={project.assets}
+          onImportVideo={importForAuto}
+          onApply={p => {
+            update(() => p);
+            setSelectedId(null);
+            setSideTab('report');
+            clock.set(0, false);
+            setNotice({status: 'success', title: `Auto edit done: ${p.auto?.cuts ?? 0} cuts, ${p.layers.length - 1} graphics layers`, description: 'Every decision is listed in the Edit report tab. Everything is editable; Undo restores your previous project.'});
+          }}
+        />
+      )}
       {exportOpen && <ExportDialog isOpen={exportOpen} onClose={() => setExportOpen(false)} project={project} serverOk={serverOk && Boolean(server.health?.ffmpeg.ok)} />}
     </>
   );

@@ -25,7 +25,7 @@ if (!existsSync(path.join(ROOT, 'dist', 'index.html'))) {
 rmSync(RELEASE, {recursive: true, force: true});
 mkdirSync(path.join(OUT, 'server'), {recursive: true});
 cpSync(path.join(ROOT, 'dist'), path.join(OUT, 'dist'), {recursive: true});
-cpSync(path.join(ROOT, 'server', 'export-server.mjs'), path.join(OUT, 'server', 'export-server.mjs'));
+for (const f of ['export-server.mjs', 'analyze.mjs']) cpSync(path.join(ROOT, 'server', f), path.join(OUT, 'server', f));
 
 const mac = `#!/bin/bash
 # Double-click to start Motion Studio. Keep this window open while you work.

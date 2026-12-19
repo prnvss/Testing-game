@@ -21,6 +21,8 @@ import {keyframeAt, mapLayer, setKeyframeEase, setPropAt, toggleKeyframe} from '
 import {DEFAULT_ANIM, DEFAULT_STYLE} from '../engine/project';
 import type {BehaviourType, BlendMode, EaseName, IntroType, Layer, LayerAnimation, LayerStyle, ParamValue, Project, TransformProp} from '../engine/types';
 import {getPreset} from '../presets';
+import {LOOKS, NO_LOOK} from '../engine/look';
+import {editDuration, segmentIndexAt, segmentStarts} from '../engine/sequence';
 import type {ParamSpec} from '../presets/types';
 
 type Update = (fn: (p: Project) => Project, opts?: {coalesce?: string}) => void;
@@ -194,9 +196,9 @@ export function Inspector({project, layer, update, onDelete, onDuplicate}: Props
         <Section title="Timing">
           <HStack gap={2}>
             <NumberInput label="Start (s)" size="sm" value={Math.round(layer.start * 1000) / 1000} min={0} step={1 / project.comp.fps} onChange={v => set(l => ({...l, start: Math.max(0, v)}))} />
-            <NumberInput label="Duration (s)" size="sm" value={Math.round(layer.duration * 1000) / 1000} min={0.05} step={1 / project.comp.fps} onChange={v => set(l => ({...l, duration: Math.max(0.05, v)}))} />
+            <NumberInput label="Duration (s)" size="sm" isDisabled={Boolean(layer.edit?.length)} value={Math.round(layer.duration * 1000) / 1000} min={0.05} step={1 / project.comp.fps} onChange={v => set(l => ({...l, duration: Math.max(0.05, v)}))} />
           </HStack>
-          {asset?.kind === 'video' && (
+          {asset?.kind === 'video' && !layer.edit?.length && (
             <NumberInput label="Source in-point (s)" size="sm" value={Math.round(layer.trimIn * 1000) / 1000} min={0} max={asset.duration} step={1 / project.comp.fps} onChange={v => set(l => ({...l, trimIn: Math.max(0, Math.min(asset.duration - 0.05, v)), duration: Math.min(l.duration, asset.duration - v)}))} />
           )}
           {preset.category === 'Transitions' && preset.id !== 'tr-push' && (
@@ -205,6 +207,32 @@ export function Inspector({project, layer, update, onDelete, onDuplicate}: Props
             </Text>
           )}
         </Section>
+
+        {asset?.kind === 'video' && (
+          <Section title="Footage: look & framing" defaultOpen={Boolean(layer.edit?.length || layer.look)}>
+            <Selector
+              label="Colour look"
+              size="sm"
+              value={layer.look && layer.look.amount > 0 ? layer.look.name : 'none'}
+              onChange={v => set(l => ({...l, look: v === 'none' ? undefined : {...(LOOKS.find(k => k.name === v) ?? NO_LOOK)}}))}
+              options={[{value: 'none', label: 'None'}, ...LOOKS.map(k => ({value: k.name, label: k.name}))]}
+            />
+            {layer.look && layer.look.amount > 0 && (
+              <HStack gap={2}>
+                <NumberInput label="Strength %" size="sm" value={Math.round(layer.look.amount * 100)} min={0} max={100} step={5} onChange={v => set(l => ({...l, look: l.look && {...l.look, amount: Math.max(0, Math.min(1, v / 100))}}), 'lookamt')} />
+                <NumberInput label="Grain %" size="sm" value={Math.round(layer.look.grain * 100)} min={0} max={100} step={5} onChange={v => set(l => ({...l, look: l.look && {...l.look, grain: Math.max(0, Math.min(1, v / 100))}}), 'grain')} />
+              </HStack>
+            )}
+            <HStack gap={2}>
+              <NumberInput label="Subject X %" size="sm" value={Math.round((layer.focus?.x ?? 0.5) * 100)} min={0} max={100} step={1} onChange={v => set(l => ({...l, focus: {x: v / 100, y: l.focus?.y ?? 0.5}}), 'focus')} />
+              <NumberInput label="Subject Y %" size="sm" value={Math.round((layer.focus?.y ?? 0.5) * 100)} min={0} max={100} step={1} onChange={v => set(l => ({...l, focus: {x: l.focus?.x ?? 0.5, y: v / 100}}), 'focus')} />
+            </HStack>
+            <Text type="supporting" size="xsm" color="secondary">Punch-ins zoom towards the subject point.</Text>
+            {layer.edit?.length ? (
+              <EditControls layer={layer} lt={lt} set={set} update={update} />
+            ) : null}
+          </Section>
+        )}
 
         <Section title={isAdjust ? 'Mix' : 'Transform'}>
           {(isAdjust ? TRANSFORM.filter(t => t.prop === 'opacity') : TRANSFORM).map(t => {
@@ -397,4 +425,47 @@ function rescaleComp(p: Project, w: number, h: number): Project {
       };
     }),
   };
+}
+
+/** Shot list controls for an auto-edited clip: framing strength and ripple delete. */
+function EditControls({layer, lt, set, update}: {layer: Layer; lt: number; set: (fn: (l: Layer) => Layer, key?: string) => void; update: Update}) {
+  const edit = layer.edit!;
+  const i = segmentIndexAt(edit, Math.max(0, Math.min(lt, layer.duration - 1e-4)));
+  const seg = edit[i];
+  const tightest = Math.max(...edit.map(s => Math.max(s.zoom, s.zoomEnd ?? 0)));
+  return (
+    <VStack gap={2}>
+      <Divider />
+      <Text size="sm" weight="semibold">{`Shot ${i + 1} of ${edit.length}`}</Text>
+      <HStack gap={2}>
+        <NumberInput label="This shot zoom %" size="sm" value={Math.round(seg.zoom * 100)} min={100} max={250} step={1} onChange={v => set(l => ({...l, edit: l.edit!.map((s, k) => (k === i ? {...s, zoom: Math.max(1, v / 100), zoomEnd: s.zoomEnd != null ? Math.max(1, v / 100) + (s.zoomEnd - s.zoom) : undefined} : s))}), 'shotzoom')} />
+        <NumberInput label="All punch-ins ×" size="sm" value={Math.round((tightest - 1) * 100)} min={0} max={100} step={1} onChange={v => set(l => {
+          const k = (tightest - 1) > 1e-4 ? (v / 100) / (tightest - 1) : 0;
+          return {...l, edit: l.edit!.map(s => ({...s, zoom: 1 + (s.zoom - 1) * k, ...(s.zoomEnd != null ? {zoomEnd: 1 + (s.zoomEnd - 1) * k} : {})}))};
+        }, 'allzoom')} />
+      </HStack>
+      <Button
+        label="Remove this shot (ripple)"
+        size="sm"
+        variant="secondary"
+        isDisabled={edit.length < 2}
+        onClick={() =>
+          update(p => {
+            const st = segmentStarts(edit);
+            const cutStart = layer.start + st[i], d = st[i + 1] - st[i];
+            const nextEdit = edit.filter((_, k) => k !== i);
+            const layers = p.layers.map(l => {
+              if (l.id === layer.id) return {...l, edit: nextEdit, duration: editDuration(nextEdit)};
+              if (l.start >= cutStart + d - 1e-6) return {...l, start: l.start - d};
+              if (l.start > cutStart) return {...l, start: cutStart};
+              return l;
+            });
+            const auto = p.auto && {...p.auto, editedDuration: p.auto.editedDuration - d, cuts: Math.max(0, p.auto.cuts - 1)};
+            const soundtrack = p.soundtrack && {...p.soundtrack, sfx: p.soundtrack.sfx.filter(e => e.t < cutStart || e.t >= cutStart + d).map(e => (e.t >= cutStart + d ? {...e, t: e.t - d} : e))};
+            return {...p, layers, auto, soundtrack, comp: {...p.comp, duration: Math.max(0.5, p.comp.duration - d)}};
+          })
+        }
+      />
+    </VStack>
+  );
 }

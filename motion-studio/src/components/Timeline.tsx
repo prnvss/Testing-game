@@ -10,6 +10,7 @@ import {Toolbar} from '@astryxdesign/core/Toolbar';
 import {clock, formatTime, useClock} from '../engine/clock';
 import {keyframeTimes, mapLayer, moveKeyframes} from '../engine/edit';
 import type {Layer, Project} from '../engine/types';
+import {cutTimes} from '../engine/sequence';
 import {getPreset} from '../presets';
 
 const NAME_W = 230;
@@ -107,6 +108,7 @@ export function Timeline({project, selectedId, onSelect, update, endGesture, tog
       }
       onSelect(id);
       if (layer.locked && part !== 'name') return;
+      if ((part === 'left' || part === 'right') && layer.edit?.length) return; // an edit list sets its own length
       if (part === 'left') drag.current = {kind: 'trimL', id, x0: x, start0: layer.start, dur0: layer.duration, trim0: layer.trimIn};
       else if (part === 'right') drag.current = {kind: 'trimR', id, x0: x, dur0: layer.duration};
       else if (part === 'kf') {
@@ -289,6 +291,9 @@ export function Timeline({project, selectedId, onSelect, update, endGesture, tog
                     </text>
                     <rect data-layer={l.id} data-part="left" x={x1 - 3} y={y + 4} width={8} height={ROW_H - 8} fill="transparent" style={{cursor: 'ew-resize'}} />
                     <rect data-layer={l.id} data-part="right" x={x2 - 5} y={y + 4} width={8} height={ROW_H - 8} fill="transparent" style={{cursor: 'ew-resize'}} />
+                    {cutTimes(l).map(ct => (
+                      <line key={`c${ct}`} x1={px(ct)} x2={px(ct)} y1={y + 5} y2={y + ROW_H - 5} stroke="#000" strokeOpacity={0.55} strokeWidth={1} pointerEvents="none" />
+                    ))}
                     {kts.map(kt => {
                       const kx = px(l.start + kt);
                       const r = sel ? 5.5 : 4;

@@ -3,7 +3,12 @@ import {isActive} from '../engine/animate';
 import {DEFAULT_STYLE} from '../engine/project';
 import {MediaPool, originals} from '../engine/media';
 import {Renderer} from '../engine/render';
+import {cubeText} from '../engine/look';
+import {playedSegments, sourceTime} from '../engine/sequence';
 import type {Layer, MediaAsset, Project} from '../engine/types';
+import {normalizeLoudness} from '../auto/loudness';
+import {duckUnder, encodeWav, mixInto, renderMusic, renderSfx} from '../auto/soundtrack';
+import {ensureFonts} from '../presets/fonts';
 import {getPreset} from '../presets';
 import {server} from './server';
 
@@ -60,7 +65,8 @@ export function overlayCandidate(project: Project): {ok: boolean; base?: Layer; 
   if (base.type !== 'media-video' || !asset) return fail('The bottom layer is not a video clip.');
   if (!asset.serverId) return fail('The original file is not on the export server.');
   if (project.comp.transparent) return fail('The comp background is transparent.');
-  if (base.start > 0.0001 || base.trimIn > 0.0001) return fail('The base clip is moved or trimmed on the timeline.');
+  if (base.start > 0.0001) return fail('The base clip is moved on the timeline.');
+  if (base.edit?.length && Math.abs(project.comp.fps - asset.fps) > 0.01) return fail('The comp frame rate differs from the footage, so cut points are rendered in the browser.');
   if (base.start + base.duration < project.comp.duration - 0.05) return fail('The base clip ends before the comp does.');
   if (Object.values(base.keyframes).some(k => k && k.length)) return fail('The base clip has keyframes.');
   if (base.anim.intro !== 'none' || base.anim.outro !== 'none' || base.anim.behaviour !== 'none') return fail('The base clip has intro/outro/behaviour animation.');
@@ -109,7 +115,7 @@ class ExportFrames {
         if (!track || !(await track.canDecode())) throw new Error('cannot decode');
         const first = await track.getFirstTimestamp();
         const dur = await track.computeDuration();
-        const times = frameTimes.filter(t => isActive(layer, t)).map(t => Math.min(first + dur - 1e-4, first + Math.max(0, t - layer.start + layer.trimIn)));
+        const times = frameTimes.filter(t => isActive(layer, t)).map(t => Math.min(first + dur - 1e-4, first + Math.max(0, sourceTime(layer, t - layer.start))));
         const sink = new CanvasSink(track, {poolSize: 3});
         this.items.set(layer.id, {iter: sink.canvasesAtTimestamps(times), times, current: null, layer});
       } catch {
@@ -128,7 +134,7 @@ class ExportFrames {
       const layer = project.layers.find(l => l.id === id)!;
       const asset = project.assets.find(a => a.id === layer.assetId)!;
       if (!isActive(layer, time)) continue;
-      this.seeked.set(id, await this.pool.seekExact(layer, asset, time - layer.start + layer.trimIn));
+      this.seeked.set(id, await this.pool.seekExact(layer, asset, sourceTime(layer, time - layer.start)));
     }
   }
 
@@ -158,6 +164,7 @@ export interface ExportResult {
   path?: string;
 }
 
+/** The dialogue track for comp time [start, end), following the layer's edit with 4 ms fades at every cut (no clicks). */
 async function decodeAudioRange(project: Project, start: number, end: number) {
   const src = audioLayer(project);
   if (!src) return null;
@@ -171,17 +178,45 @@ async function decodeAudioRange(project: Project, start: number, end: number) {
   }
   const rate = decoded.sampleRate;
   const len = Math.max(1, Math.round((end - start) * rate));
-  const out = new AudioBuffer({length: len, numberOfChannels: Math.min(2, decoded.numberOfChannels), sampleRate: rate});
+  const out = new AudioBuffer({length: len, numberOfChannels: 2, sampleRate: rate});
   const vol = Number(src.layer.params.volume ?? 1);
-  for (let c = 0; c < out.numberOfChannels; c++) {
-    const from = decoded.getChannelData(c), to = out.getChannelData(c);
-    for (let i = 0; i < len; i++) {
-      const t = start + i / rate; // comp time
-      if (t < src.layer.start || t >= src.layer.start + src.layer.duration) continue;
-      const si = Math.round((t - src.layer.start + src.layer.trimIn) * rate);
-      if (si >= 0 && si < from.length) to[i] = from[si] * vol;
+  const L = src.layer;
+  const a = Math.max(start, L.start), b = Math.min(end, L.start + L.duration);
+  if (b <= a) return out;
+  const fade = Math.round(0.004 * rate);
+  let pos = Math.round((a - start) * rate);
+  for (const seg of playedSegments(L, a - L.start, b - L.start)) {
+    const n = Math.round((seg.out - seg.in) * rate);
+    const s0 = Math.round(seg.in * rate);
+    for (let c = 0; c < 2; c++) {
+      const from = decoded.getChannelData(Math.min(c, decoded.numberOfChannels - 1)), to = out.getChannelData(c);
+      for (let i = 0; i < n && pos + i < len; i++) {
+        const si = s0 + i;
+        if (si < 0 || si >= from.length) continue;
+        const g = Math.min(1, (i + 1) / fade, (n - i) / fade);
+        to[pos + i] = from[si] * vol * g;
+      }
     }
+    pos += n;
   }
+  return out;
+}
+
+/** Full programme audio for the browser exporter: dialogue + ducked music + SFX, loudness-normalised. */
+async function programAudio(project: Project, start: number, end: number) {
+  const voice = await decodeAudioRange(project, start, end);
+  const music = await renderMusic(project, start, end);
+  const sfx = await renderSfx(project, start, end);
+  if (!voice && !music && !sfx) return null;
+  const len = Math.max(1, Math.round((end - start) * 48000));
+  const out = voice ?? new AudioBuffer({length: len, numberOfChannels: 2, sampleRate: 48000});
+  if (music) {
+    if (project.soundtrack?.music?.duck) duckUnder(music, voice, 0.22);
+    mixInto(out, music);
+  }
+  mixInto(out, sfx);
+  const target = project.soundtrack?.loudness;
+  if (target != null) normalizeLoudness(out, target);
   return out;
 }
 
@@ -197,6 +232,7 @@ export async function runExport(project: Project, s: ExportSettings, onProgress:
   const overlay = useServer && ov.ok ? ov : null;
   const skip = new Set<string>(overlay?.base ? [overlay.base.id] : []);
   const frames = new ExportFrames();
+  await ensureFonts();
   onProgress({frame: 0, total, phase: 'Preparing decoders…', fps: 0});
   await frames.prepare(project, times, skip);
 
@@ -214,6 +250,14 @@ export async function runExport(project: Project, s: ExportSettings, onProgress:
   try {
     if (useServer) {
       const au = audioLayer(project);
+      // Music and SFX are rendered here and sent as stems; ffmpeg ducks the
+      // music under the original dialogue (sidechain) and normalises loudness.
+      onProgress({frame: 0, total, phase: 'Rendering soundtrack stems…', fps: 0});
+      const stem = async (b: AudioBuffer | null) => (b ? (await server.upload(Object.assign(encodeWav(b), {name: 'stem.wav'}))).id : undefined);
+      const musicId = await stem(await renderMusic(project, s.start, s.end));
+      const sfxId = await stem(await renderSfx(project, s.start, s.end));
+      const base = overlay?.base;
+      const baseAsset = base ? project.assets.find(a => a.id === base.assetId) : undefined;
       const job = await server.start({
         name: s.name,
         format: s.format,
@@ -225,17 +269,28 @@ export async function runExport(project: Project, s: ExportSettings, onProgress:
         bitrate: s.bitrate,
         alpha: s.alpha && project.comp.transparent,
         mode: overlay ? 'overlay' : 'composite',
-        baseMediaId: overlay ? project.assets.find(a => a.id === overlay.base!.assetId)?.serverId : undefined,
+        baseMediaId: baseAsset?.serverId,
+        base:
+          base && baseAsset
+            ? {
+                segments: playedSegments(base, s.start - base.start, s.end - base.start),
+                focus: base.focus ?? {x: 0.5, y: 0.5},
+                cube: base.look && base.look.amount > 0 ? cubeText(base.look, 33) : undefined,
+                grain: base.look ? base.look.grain * base.look.amount : 0,
+              }
+            : undefined,
         audio:
           au && au.asset.serverId
             ? {
                 mediaId: au.asset.serverId,
                 offset: Math.max(0, au.layer.start - s.start),
-                trimIn: au.layer.trimIn + Math.max(0, s.start - au.layer.start),
-                duration: Math.max(0.01, Math.min(au.layer.start + au.layer.duration, s.end) - Math.max(au.layer.start, s.start)),
+                segments: playedSegments(au.layer, Math.max(0, s.start - au.layer.start), Math.min(au.layer.duration, s.end - au.layer.start)),
                 volume: Number(au.layer.params.volume ?? 1),
               }
             : undefined,
+        music: musicId ? {mediaId: musicId, duck: Boolean(project.soundtrack?.music?.duck)} : undefined,
+        sfx: sfxId ? {mediaId: sfxId} : undefined,
+        loudness: project.soundtrack?.loudness ?? null,
       });
       const abort = () => server.cancel(job.jobId);
       signal.addEventListener('abort', abort, {once: true});
@@ -271,7 +326,7 @@ export async function runExport(project: Project, s: ExportSettings, onProgress:
     const vsrc = new CanvasSource(renderer.canvas, {codec, bitrate: s.bitrate * 1e6, keyFrameInterval: 2});
     output.addVideoTrack(vsrc, {frameRate: s.fps});
     onProgress({frame: 0, total, phase: 'Decoding audio…', fps: 0});
-    const audio = await decodeAudioRange(project, s.start, s.end);
+    const audio = await programAudio(project, s.start, s.end);
     let asrc: AudioBufferSource | null = null;
     if (audio) {
       const acodec = (await canEncodeAudio('aac', {sampleRate: audio.sampleRate, numberOfChannels: audio.numberOfChannels, bitrate: 320000})) ? 'aac' : (await canEncodeAudio('opus')) ? 'opus' : null;

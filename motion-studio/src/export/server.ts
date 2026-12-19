@@ -1,4 +1,5 @@
 /** Client for the local Motion Studio export server (server/export-server.mjs). */
+import type {Analysis} from '../auto/types';
 
 export interface ServerProbe {
   width: number;
@@ -15,6 +16,22 @@ export interface Health {
   ok: boolean;
   ffmpeg: {ok: boolean; version: string | null; encoders: Record<string, boolean>};
   exportDir: string;
+  whisper?: WhisperInfo;
+}
+
+export interface WhisperInfo {
+  bin: string | null;
+  model: string | null;
+  ready: boolean;
+  models: {id: string; label: string; installed: boolean; size: number}[];
+}
+
+export interface AnalysisStatus {
+  done: boolean;
+  phase: string;
+  progress: number;
+  error: string | null;
+  result?: Analysis;
 }
 
 const BASE = '';
@@ -83,6 +100,36 @@ class ServerClient {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     return {...j, url: `${BASE}${j.url}`};
+  }
+
+  /** Starts (or returns the cached) footage analysis, then polls until it is done. */
+  async analyze(id: string, opts: {transcribe: boolean; force?: boolean}, onStatus: (s: AnalysisStatus) => void, signal?: AbortSignal): Promise<Analysis> {
+    const r = await fetch(`${BASE}/api/media/${id}/analyze`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(opts)});
+    let st: AnalysisStatus = await r.json();
+    if (!r.ok) throw new Error(st.error ?? 'analysis failed');
+    while (!st.done) {
+      onStatus(st);
+      await new Promise(res => setTimeout(res, 700));
+      if (signal?.aborted) throw new DOMException('cancelled', 'AbortError');
+      st = await (await fetch(`${BASE}/api/media/${id}/analysis`, {cache: 'no-store'})).json();
+    }
+    if (st.error || !st.result) throw new Error(st.error ?? 'analysis failed');
+    onStatus(st);
+    return st.result;
+  }
+
+  async downloadModel(model: string, onProgress: (got: number, total: number) => void) {
+    let r = await fetch(`${BASE}/api/whisper/download`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model})});
+    let st = await r.json();
+    if (!r.ok) throw new Error(st.error);
+    while (!st.done) {
+      onProgress(st.got, st.total);
+      await new Promise(res => setTimeout(res, 600));
+      r = await fetch(`${BASE}/api/whisper/download/${model}`, {cache: 'no-store'});
+      st = await r.json();
+    }
+    if (st.error) throw new Error(st.error);
+    await this.check();
   }
 
   async cancel(jobId: string) {

@@ -1,3 +1,4 @@
+import {gradedFrame, grain} from '../engine/look-render';
 import {font, rrect} from './helpers';
 import {bool, num, str, type PresetDef} from './types';
 
@@ -40,12 +41,12 @@ const drawMedia: PresetDef['draw'] = (ctx, p, f) => {
   }
   const src = f.media;
   ctx.save();
-  if (r > 0 || bar) {
-    ctx.beginPath();
-    if (bar) ctx.roundRect(-w / 2, -h / 2, w, h, [0, 0, r, r]);
-    else ctx.roundRect(-w / 2, -h / 2, w, h, r);
-    ctx.clip();
-  }
+  // Always clip to the box: cover-fit and punch-ins overflow it.
+  ctx.beginPath();
+  if (bar) ctx.roundRect(-w / 2, -h / 2, w, h, [0, 0, r, r]);
+  else if (r > 0) ctx.roundRect(-w / 2, -h / 2, w, h, r);
+  else ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.clip();
   if (!src) {
     ctx.fillStyle = '#1C1C1E';
     ctx.fillRect(-w / 2, -h / 2, w, h);
@@ -60,7 +61,28 @@ const drawMedia: PresetDef['draw'] = (ctx, p, f) => {
     dw = sw * s;
     dh = sh * s;
   }
-  ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+  // Punch-in: enlarge, then place the crop window centred on the focus point,
+  // clamped so the frame stays covered (the export server does the same maths).
+  const z = Math.max(1, f.mediaZoom || 1);
+  dw *= z;
+  dh *= z;
+  const fx = f.mediaFocus?.x ?? 0.5, fy = f.mediaFocus?.y ?? 0.5;
+  const ox = dw > w ? Math.min(Math.max(fx * dw - w / 2, 0), dw - w) : (dw - w) / 2;
+  const oy = dh > h ? Math.min(Math.max(fy * dh - h / 2, 0), dh - h) : (dh - h) / 2;
+  const scale = f.rs * f.layerScale;
+  const img = gradedFrame(f.seed, src, sw, sh, f.look, dw * scale, dh * scale, `${f.time.toFixed(4)}`);
+  ctx.drawImage(img, -w / 2 - ox, -h / 2 - oy, dw, dh);
+  if (f.look && f.look.grain > 0 && f.look.amount > 0) {
+    const pat = ctx.createPattern(grain(), 'repeat');
+    if (pat) {
+      const r = (f.seed * 7919 + Math.floor(f.time * f.comp.fps) * 104729) % 65536;
+      pat.setTransform(new DOMMatrix().translateSelf(r % 256, (r >> 8) % 256).scaleSelf(1 / scale, 1 / scale));
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.globalAlpha *= Math.min(1, f.look.grain * f.look.amount * 0.32);
+      ctx.fillStyle = pat;
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+    }
+  }
   ctx.restore();
 };
 

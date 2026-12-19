@@ -2,6 +2,7 @@ import {getPreset} from '../presets';
 import type {FrameInfo, Surface} from '../presets/types';
 import {evalLayerState, evalProp, isActive, layerBounds, type LayerState} from './animate';
 import type {Layer, MediaAsset, Project} from './types';
+import {seqAt} from './sequence';
 
 export interface RenderOptions {
   /** Device pixels per composition pixel. */
@@ -105,7 +106,8 @@ export class Renderer {
     const s = opts.scale;
     const t = time - layer.start;
     const asset = layer.assetId ? assets.get(layer.assetId) : undefined;
-    const media = asset ? opts.media(layer, asset, t + layer.trimIn) : null;
+    const seq = layer.type === 'media-video' ? seqAt(layer, t) : null;
+    const media = asset ? opts.media(layer, asset, seq ? seq.src : t + layer.trimIn) : null;
     return {
       t,
       dur: layer.duration,
@@ -116,6 +118,9 @@ export class Renderer {
       seed: layer.seed,
       media,
       mediaSize: {w: asset?.width ?? 0, h: asset?.height ?? 0},
+      mediaZoom: seq?.zoom ?? 1,
+      mediaFocus: layer.focus ?? {x: 0.5, y: 0.5},
+      look: layer.look,
       below,
       layerScale: st ? Math.abs(st.scale) : 1,
       drawBelow: (c, filter, zoom) => {

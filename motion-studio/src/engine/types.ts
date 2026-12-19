@@ -89,6 +89,89 @@ export interface Layer {
   assetId?: string;
   /** Random seed for procedural presets, so renders are deterministic. */
   seed: number;
+  /**
+   * Video layers: an edit decision list. The layer plays these source ranges
+   * back to back from `start` (its duration is their total), so one layer holds
+   * a whole jump-cut A-roll edit. Exported from the original file by ffmpeg.
+   */
+  edit?: EditSegment[];
+  /** Video layers: point the punch-ins zoom towards (0–1 of the source frame). */
+  focus?: {x: number; y: number};
+  /** Video layers: colour look applied to the footage (not to graphics). */
+  look?: Look;
+}
+
+export interface EditSegment {
+  /** Source in/out, seconds (frame-aligned). */
+  in: number;
+  out: number;
+  /** Framing: 1 = full frame, 1.25 = 25% punch-in towards the focus point. */
+  zoom: number;
+  /** Optional zoom at the end of the segment for a slow push-in. */
+  zoomEnd?: number;
+  /** Why the editor made this shot (shown in the edit report). */
+  note?: string;
+}
+
+/** A colour look, compiled to a 3D LUT shared by the preview and ffmpeg. */
+export interface Look {
+  name: string;
+  /** Stops. */
+  exposure: number;
+  /** 1 = unchanged. */
+  contrast: number;
+  /** 0 = monochrome, 1 = unchanged. */
+  saturation: number;
+  /** −1 cool … +1 warm. */
+  temperature: number;
+  /** −1 green … +1 magenta. */
+  tint: number;
+  /** Raises the black point (0–0.3): the "lifted blacks" film fade. */
+  lift: number;
+  /** Highest output white (0.7–1): soft, rolled-off highlights. */
+  whitePoint: number;
+  /** RGB offsets added to shadows / highlights (−0.2…0.2): split toning. */
+  shadowTint: [number, number, number];
+  highlightTint: [number, number, number];
+  /** Film grain amount, 0–1. */
+  grain: number;
+  /** Strength 0–1. 0 disables the look. */
+  amount: number;
+}
+
+export interface SoundtrackEvent {
+  /** Composition time, seconds. */
+  t: number;
+  kind: 'whoosh' | 'glitch' | 'tick' | 'pop' | 'rise';
+  gain: number;
+}
+
+export interface Soundtrack {
+  /** Normalise the export to this integrated loudness (LUFS); null = off. */
+  loudness: number | null;
+  /** Background music asset, ducked under speech. */
+  music?: {assetId: string; volume: number; duck: boolean};
+  sfx: SoundtrackEvent[];
+}
+
+export interface EditDecision {
+  /** Composition time (or source time for removed material). */
+  t: number;
+  end?: number;
+  kind: 'cut' | 'filler' | 'retake' | 'pace' | 'punch' | 'push' | 'title' | 'chapter' | 'list' | 'number' | 'emphasis' | 'caption' | 'cta' | 'look' | 'sound' | 'info';
+  label: string;
+  reason: string;
+}
+
+export interface AutoEditReport {
+  style: string;
+  createdAt: string;
+  sourceDuration: number;
+  editedDuration: number;
+  cuts: number;
+  medianShot: number;
+  transcript: 'whisper' | 'subtitles' | 'none';
+  decisions: EditDecision[];
 }
 
 export interface MediaAsset {
@@ -127,4 +210,7 @@ export interface Project {
   comp: Composition;
   layers: Layer[];
   assets: MediaAsset[];
+  soundtrack?: Soundtrack;
+  /** Present when the project was made (or last remade) by Auto Edit. */
+  auto?: AutoEditReport;
 }

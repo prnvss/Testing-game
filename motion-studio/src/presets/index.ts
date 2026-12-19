@@ -5,11 +5,12 @@ import {kineticType} from './kinetic-type';
 import {lineArt} from './lines';
 import {media} from './media';
 import {shapes} from './shapes';
+import {studio} from './studio';
 import {transitions} from './transitions';
 import type {PresetDef} from './types';
 import {uiGlass} from './ui-glass';
 
-export const PRESETS: PresetDef[] = [...kineticType, ...uiGlass, ...shapes, ...data, ...lineArt, ...backgrounds, ...transitions, ...effects, ...media];
+export const PRESETS: PresetDef[] = [...studio, ...kineticType, ...uiGlass, ...shapes, ...data, ...lineArt, ...backgrounds, ...transitions, ...effects, ...media];
 
 export const PRESET_MAP: Record<string, PresetDef> = Object.fromEntries(PRESETS.map(p => [p.id, p]));
 

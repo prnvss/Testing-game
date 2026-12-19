@@ -1,5 +1,6 @@
 import {ALL_FORMATS, BlobSource, Input} from 'mediabunny';
 import {uid} from './random';
+import {seqAt} from './sequence';
 import type {Layer, MediaAsset} from './types';
 import {server} from '../export/server';
 
@@ -181,40 +182,75 @@ export async function rehydrateFromServer(asset: MediaAsset): Promise<MediaAsset
 }
 
 /**
- * Preview media: one <video> element per video layer, kept in sync with the playhead.
+ * Preview media. Each video layer gets two <video> elements. A plain layer
+ * uses one. A layer with an edit list (jump cuts) plays the current shot on
+ * one element while the other is parked, already seeked, on the next shot, so
+ * a cut is an instant swap instead of a visible seek.
  */
+interface Slot {
+  els: HTMLVideoElement[];
+  /** Segment index each element is showing (-1 = none). */
+  seg: number[];
+  cur: number;
+}
+
 export class MediaPool {
-  private videos = new Map<string, HTMLVideoElement>();
+  private slots = new Map<string, Slot>();
   onFrameReady: () => void = () => {};
 
-  private videoFor(layer: Layer, asset: MediaAsset) {
-    let v = this.videos.get(layer.id);
-    if (!v || v.dataset.src !== asset.url) {
-      v?.pause();
-      const el = document.createElement('video');
-      v = el;
-      v.dataset.src = asset.url;
-      v.src = asset.url;
-      v.preload = 'auto';
-      v.playsInline = true;
-      v.crossOrigin = 'anonymous';
-      v.addEventListener('seeked', () => this.onFrameReady());
-      v.addEventListener('loadeddata', () => {
-        el.dataset.hasFrame = '1';
-        this.onFrameReady();
-      });
-      this.videos.set(layer.id, v);
+  private makeEl(url: string) {
+    const el = document.createElement('video');
+    el.dataset.src = url;
+    el.src = url;
+    el.preload = 'auto';
+    el.playsInline = true;
+    el.crossOrigin = 'anonymous';
+    el.addEventListener('seeked', () => {
+      el.dataset.hasFrame = '1';
+      this.onFrameReady();
+    });
+    el.addEventListener('loadeddata', () => {
+      el.dataset.hasFrame = '1';
+      this.onFrameReady();
+    });
+    return el;
+  }
+
+  private slotFor(layer: Layer, asset: MediaAsset) {
+    let s = this.slots.get(layer.id);
+    if (!s || s.els[0].dataset.src !== asset.url) {
+      if (s) this.release(s);
+      s = {els: [this.makeEl(asset.url)], seg: [-1, -1], cur: 0};
+      this.slots.set(layer.id, s);
     }
-    return v;
+    if (layer.edit?.length && s.els.length < 2) s.els.push(this.makeEl(asset.url));
+    return s;
+  }
+
+  private videoFor(layer: Layer, asset: MediaAsset) {
+    const s = this.slotFor(layer, asset);
+    return s.els[s.cur];
+  }
+
+  private release(s: Slot) {
+    for (const v of s.els) {
+      v.pause();
+      v.removeAttribute('src');
+      v.load();
+    }
   }
 
   frame(layer: Layer, asset: MediaAsset): CanvasImageSource | null {
     if (asset.kind === 'image' || asset.kind === 'svg') return images.get(asset.id) ?? null;
-    const v = this.videos.get(layer.id);
-    if (!v) return null;
+    const s = this.slots.get(layer.id);
+    if (!s) return null;
+    const v = s.els[s.cur];
     // While a paused video seeks, readyState can drop below HAVE_CURRENT_DATA;
     // keep drawing the last decoded frame instead of flashing empty.
-    return v.readyState >= 2 || (v.seeking && v.dataset.hasFrame) ? v : null;
+    if (v.readyState >= 2 || (v.seeking && v.dataset.hasFrame)) return v;
+    // A cut landed before the parked element was ready: hold the other one.
+    const o = s.els[1 - s.cur];
+    return o && o.dataset.hasFrame ? o : null;
   }
 
   /** Keeps every video element at the right time; plays them while the timeline plays. */
@@ -225,27 +261,66 @@ export class MediaPool {
       const asset = layer.assetId ? byId.get(layer.assetId) : undefined;
       if (!asset || asset.kind !== 'video') continue;
       live.add(layer.id);
-      const v = this.videoFor(layer, asset);
+      const s = this.slotFor(layer, asset);
       const active = !layer.hidden && time >= layer.start && time < layer.start + layer.duration;
-      const target = Math.min(Math.max(0, time - layer.start + layer.trimIn), Math.max(0, (v.duration || asset.duration) - 0.001));
-      const vol = Number(layer.params.volume ?? 1);
+      const lt = Math.min(Math.max(0, time - layer.start), Math.max(0, layer.duration - 1e-4));
+      const seq = seqAt(layer, lt);
+      const fps = asset.fps || 30;
+      const clampT = (v: HTMLVideoElement, t: number) => Math.min(Math.max(0, t), Math.max(0, (v.duration || asset.duration) - 0.001));
+      const vol = Math.max(0, Math.min(1, Number(layer.params.volume ?? 1)));
+
+      if (layer.edit?.length) {
+        // Which element shows the current shot? Reuse one already parked there.
+        let k = s.seg.indexOf(seq.index);
+        if (k < 0 || k >= s.els.length) {
+          k = s.cur;
+          s.seg[k] = seq.index;
+        }
+        s.cur = k;
+        const v = s.els[k], o = s.els[1 - k];
+        const target = clampT(v, seq.src);
+        v.muted = !playing || !active || Boolean(layer.params.mute);
+        v.volume = vol;
+        if (active && playing) {
+          if (Math.abs(v.currentTime - target) > 0.12 && !v.seeking) v.currentTime = target;
+          if (v.paused) v.play().catch(() => {});
+        } else {
+          if (!v.paused) v.pause();
+          if (Math.abs(v.currentTime - target) > 0.5 / fps && !v.seeking) v.currentTime = target;
+        }
+        // Park the other element on the next shot's first frame.
+        const next = seq.index + 1;
+        if (o) {
+          o.muted = true;
+          if (!o.paused) o.pause();
+          if (next < layer.edit.length) {
+            const nt = clampT(o, layer.edit[next].in);
+            if (s.seg[1 - k] !== next || (Math.abs(o.currentTime - nt) > 0.5 / fps && !o.seeking)) {
+              s.seg[1 - k] = next;
+              o.currentTime = nt;
+            }
+          }
+        }
+        continue;
+      }
+
+      const v = s.els[0];
+      s.cur = 0;
+      const target = clampT(v, seq.src);
       v.muted = !playing || !active || Boolean(layer.params.mute);
-      v.volume = Math.max(0, Math.min(1, vol));
+      v.volume = vol;
       if (active && playing) {
         if (Math.abs(v.currentTime - target) > 0.2) v.currentTime = target;
         if (v.paused) v.play().catch(() => {});
       } else {
         if (!v.paused) v.pause();
-        const fps = asset.fps || 30;
         if (Math.abs(v.currentTime - target) > 0.5 / fps && !v.seeking) v.currentTime = target;
       }
     }
-    for (const [id, v] of this.videos)
+    for (const [id, s] of this.slots)
       if (!live.has(id)) {
-        v.pause();
-        v.removeAttribute('src');
-        v.load();
-        this.videos.delete(id);
+        this.release(s);
+        this.slots.delete(id);
       }
   }
 
@@ -266,7 +341,7 @@ export class MediaPool {
   }
 
   pauseAll() {
-    for (const v of this.videos.values()) v.pause();
+    for (const s of this.slots.values()) for (const v of s.els) v.pause();
   }
 }
 
