@@ -47,6 +47,7 @@ export function AutoEditDialog({isOpen, onClose, assets, onImportVideo, onApply}
   const [status, setStatus] = useState<{phase: string; progress: number} | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dl, setDl] = useState<{got: number; total: number} | null>(null);
+  const [lang, setLang] = useState<'base.en' | 'base'>('base.en');
   const [, force] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -106,7 +107,7 @@ export function AutoEditDialog({isOpen, onClose, assets, onImportVideo, onApply}
     setError(null);
     try {
       setDl({got: 0, total: 1});
-      await server.downloadModel('base.en', (got, total) => setDl({got, total}));
+      await server.downloadModel(lang, (got, total) => setDl({got, total}));
     } catch (e) {
       setError(`Model download failed: ${(e as Error).message}`);
     } finally {
@@ -164,6 +165,12 @@ export function AutoEditDialog({isOpen, onClose, assets, onImportVideo, onApply}
             <FileInput label="Subtitles (optional)" description=".srt or .vtt — used instead of automatic transcription." value={subs} accept=".srt,.vtt" isDisabled={running} onChange={f => setSubs((Array.isArray(f) ? f[0] : f) ?? null)} />
           </StackItem>
         </HStack>
+        {whisper?.bin && !whisper.model && !subs && (
+          <Selector label="Speech model" size="sm" value={lang} onChange={v => setLang(v as 'base.en' | 'base')} isDisabled={running || Boolean(dl)} options={[
+            {value: 'base.en', label: 'English — fastest, most accurate for English (148 MB)'},
+            {value: 'base', label: 'Any language — detects the language automatically (148 MB)'},
+          ]} />
+        )}
         <Banner
           status={transcriptNote.status}
           title="Transcript"

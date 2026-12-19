@@ -224,9 +224,14 @@ async function transcribe(info, wav, outPrefix, onProgress) {
   });
   const j = JSON.parse(readFileSync(`${outPrefix}.json`, 'utf8'));
   const words = [];
+  let depth = 0; // inside "(upbeat music)" / "[MUSIC]" sound tags, which whisper splits into words
   for (const seg of j.transcription || []) {
     const text = String(seg.text || '').trim();
-    if (!text || /^\[.*\]$|^\(.*\)$/.test(text)) continue; // [MUSIC], (laughs)
+    if (!text) continue;
+    const opens = (text.match(/[([]/g) || []).length, closes = (text.match(/[)\]]/g) || []).length;
+    const tagged = depth > 0 || opens > 0;
+    depth = Math.max(0, depth + opens - closes);
+    if (tagged || /^[♪♫*]+$/.test(text)) continue;
     const a = (seg.offsets?.from ?? 0) / 1000, b = (seg.offsets?.to ?? 0) / 1000;
     // whisper sometimes glues punctuation-only tokens: attach to previous word
     if (/^[.,!?;:'"…-]+$/.test(text) && words.length) {

@@ -91,10 +91,13 @@ export function autoEdit(asset: MediaAsset, an: Analysis, opt: AutoOptions): Pro
     if (merged.length && merged[0][0] > st.gapCut) srcDecisions.unshift({src: 0, srcEnd: merged[0][0], kind: 'cut', label: `−${fmt(merged[0][0])} lead-in`, reason: 'Dead air before the first word removed: start on the hook.'});
   } else keep = [[0, dur]];
 
+  /** Spoken material deliberately removed (fillers, retakes): its words must not drive graphics. */
+  const removedWords: Range[] = [];
   if (opt.removeFillers && words.length) {
     for (const w of words)
       if (FILLERS.has(norm(w.w))) {
         keep = subtract(keep, [w.start - 0.03, w.end + 0.05]);
+        removedWords.push([w.start - 0.03, w.end + 0.05]);
         srcDecisions.push({src: w.start, kind: 'filler', label: `“${w.w.replace(/[.,!?]/g, '')}” removed`, reason: st.why.filler});
       }
   }
@@ -105,7 +108,8 @@ export function autoEdit(asset: MediaAsset, an: Analysis, opt: AutoOptions): Pro
     for (const w of words) {
       if (FILLERS.has(norm(w.w))) continue;
       const cur = phrases[phrases.length - 1];
-      if (cur && w.start - cur[cur.length - 1].end < 0.25) cur.push(w);
+      // A new phrase at a pause or a full stop (whisper's word times often run across short pauses).
+      if (cur && w.start - cur[cur.length - 1].end < 0.25 && !endsSentence(cur[cur.length - 1].w)) cur.push(w);
       else phrases.push([w]);
     }
     for (let i = 0; i + 1 < phrases.length; i++) {
@@ -117,13 +121,15 @@ export function autoEdit(asset: MediaAsset, an: Analysis, opt: AutoOptions): Pro
       const prefix = a.every((w, j) => norm(w.w) === norm(b[j]?.w ?? '')) || (same && unfinished);
       if (prefix && b[0].start - a[a.length - 1].end < 3) {
         keep = subtract(keep, [a[0].start - 0.04, b[0].start - st.padPre]);
+        removedWords.push([a[0].start - 0.04, a[a.length - 1].end]);
         srcDecisions.push({src: a[0].start, srcEnd: b[0].start, kind: 'retake', label: `Retake: “${a.map(w => w.w).join(' ').slice(0, 48)}”`, reason: st.why.retake});
       }
     }
   }
 
   // Frame-align, drop slivers.
-  keep = keep.map(([a, b]) => [snap(a), snap(b)] as Range).filter(([a, b]) => b - a >= 3 / fps);
+  // A fragment under 0.25 s left between removals is a stutter, not speech.
+  keep = keep.map(([a, b]) => [snap(a), snap(b)] as Range).filter(([a, b]) => b - a >= Math.max(3 / fps, 0.25));
 
   // ---- 2. Pace ------------------------------------------------------------
   const keptTotal = keep.reduce((a, r) => a + r[1] - r[0], 0);
@@ -265,7 +271,15 @@ export function autoEdit(asset: MediaAsset, an: Analysis, opt: AutoOptions): Pro
 
   // Kept words on the edited timeline.
   const ew = words
-    .map((w, i) => ({w: w.w, i, t: toEdit(w.start), e: toEdit(Math.max(w.start, w.end - 0.01))}))
+    // Word timings are approximate (whisper stretches words into the pauses
+    // around them): keep every word that was not deliberately removed, and
+    // snap one that falls in a trimmed pause to the nearest kept moment.
+    .filter(w => !removedWords.some(r => (w.start + w.end) / 2 >= r[0] && (w.start + w.end) / 2 <= r[1]))
+    .map(w => {
+      const t = toEdit(w.start) ?? toEdit((w.start + w.end) / 2) ?? toEditNear(w.start);
+      const e = toEdit(Math.max(w.start, w.end - 0.01)) ?? Math.min(total, t + Math.min(0.4, w.end - w.start));
+      return {w: w.w, i: 0, t, e: Math.max(t + 0.05, e)};
+    })
     .filter((x): x is {w: string; i: number; t: number; e: number} => x.t !== null)
     .map(x => ({...x, e: x.e ?? x.t + 0.2}));
   const plain = ew.map(x => x.w);

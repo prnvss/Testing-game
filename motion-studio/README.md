@@ -56,6 +56,34 @@ Without the server (or ffmpeg), the editor still works. MP4 export then runs in 
 
 Projects autosave in the browser. *Save* writes a `.motion.json` you can reopen later; media is relinked from the export server or by picking the files again.
 
+## Auto Edit
+
+**Auto Edit** (toolbar) edits a talking-head video for you, in one of two styles measured from reference creators:
+
+| | Tech HUD (inspired by Herman Huang) | Film editorial (inspired by Sleepy Charlie) |
+|---|---|---|
+| Pace | ~22 cuts/min, 2 s median shot | ~18 cuts/min, 3 s median shot |
+| Jump cuts | hidden by alternating wide / 25% punch-in, extra punch on short emphatic lines | softer 18% reframes, slow push-ins |
+| Look | dark, desaturated, neutral-cool, lifted blacks | warm film: amber highlights, saturated, soft roll-off, grain, vignette |
+| Graphics | black HUD title/chapter cards, typed checklist beside a 9:16 window, glitch counters, glitch hits | big red condensed words, italic serif captions word by word with red accent words |
+| Sound | whoosh / glitch / tick on every graphic | subtle whooshes on titles |
+
+Pick your footage and a style, optionally a title, subtitles and background music, then click *Edit my video*. The editor:
+
+1. **Tightens.** Removes pauses (over 0.3 s / 0.35 s, keeping a short breath), “um/uh”, and sentences you restarted (the clean take is kept).
+2. **Paces.** Splits shots longer than ~5.5 s at a natural pause, and cuts faster in the hook.
+3. **Reframes.** Changes framing on every cut, zooming towards the detected subject.
+4. **Explains.** Reads the transcript for your title, spoken lists (“first… second… third…”), statistics (“91 percent”), topic changes (“now let’s talk about…”), calls to action (“link in the description”) and key lines, and adds the matching graphic, one at a time.
+5. **Finishes.** Adds the colour look, sound effects, music ducked under your voice, and a mix normalised to −16 LUFS (what both references, YouTube and Apple target).
+
+The result is an ordinary project: one A-roll layer holding the whole cut list (cut markers on the timeline), plus graphics layers. Change anything. The **Edit report** tab lists every decision with the reason for it; click one to jump there. In the Inspector you can change the look and its strength, the subject point, each shot's zoom or all punch-ins at once, or remove a shot (later layers move up). Undo restores your previous project. [docs/STYLE_ANALYSIS.md](docs/STYLE_ANALYSIS.md) has the measurements behind every rule.
+
+**Transcript.** Graphics need words. Either attach an `.srt`/`.vtt`, or install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`brew install whisper-cpp` on Mac) and restart Motion Studio; the dialog then offers a one-time 148 MB model download (English, or any language). Transcription runs on your computer. Without a transcript, cuts, reframes, look and sound still work.
+
+**Quality.** Cuts, punch-ins, the look (as a 3D LUT) and grain are applied by ffmpeg to your untouched original at 10/16-bit in overlay mode. Punch-ins enlarge the picture, so 4K footage stays sharper than 1080p at 125%.
+
+**Limits.** It edits A-roll; it doesn't invent B-roll. Text can't pass behind you (no subject masking). The fonts are open-licence near-matches. The graphics rules only recognise English phrasing, so other languages get cuts, framing, look and sound only.
+
 ## Export and quality
 
 | Use | Format | Details |
@@ -148,6 +176,8 @@ Each preset lists the reference techniques it covers in the Inspector.
 
 ```
 server/export-server.mjs   media storage + probing (ffprobe), proxies, ffmpeg export jobs
+server/analyze.mjs         Auto Edit analysis: speech/pauses, scene cuts, subject position, whisper.cpp
+src/auto/                  Auto Edit director, styles, transcript parsing, soundtrack and loudness
 src/engine/                project model, keyframes/easing, canvas renderer, media playback, undo
 src/presets/               the animation library (each preset = params + draw/process function)
 src/export/                export planning (overlay vs composite), frame decoding, encoders
