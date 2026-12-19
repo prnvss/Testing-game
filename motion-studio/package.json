@@ -1,0 +1,29 @@
+{
+  "name": "motion-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server/export-server.mjs --dev & vite",
+    "build": "tsc -b && vite build",
+    "start": "npm run build && node server/export-server.mjs",
+    "serve": "node server/export-server.mjs"
+  },
+  "dependencies": {
+    "@astryxdesign/core": "^0.6.8",
+    "@astryxdesign/theme-neutral": "^0.6.8",
+    "@stylexjs/stylex": "^0.19.2",
+    "lucide-react": "^1.94.0",
+    "mediabunny": "^1.66.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~6.0.2",
+    "vite": "^8.4.4"
+  }
+}
