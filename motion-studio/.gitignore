@@ -4,3 +4,4 @@ dist
 exports
 *.log
 release
+test-videos
