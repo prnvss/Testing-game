@@ -150,9 +150,8 @@ const fpath = f => `'${f.replace(/\\/g, '/').replace(/'/g, "'\\''").replace(/:/g
  *   select   – keep only the frames of each kept segment (jump cuts),
  *   setpts   – close the gaps,
  *   lut3d    – the colour look (same maths as the preview, baked to a .cube),
- *   scale    – per-frame punch-in zoom (eval=frame, piecewise in output time),
- *   crop     – window centred on the subject, clamped to the frame,
- *   noise    – film grain.
+ *   zoompan  – per-frame punch-in zoom towards the subject (piecewise in output time),
+ *   noise    – film grain (before the zoom; see below).
  */
 function baseChain(job, W, H) {
   const F = fpsArg(job.fps);
@@ -172,6 +171,9 @@ function baseChain(job, W, H) {
     parts.push('scale=in_color_matrix=bt709:in_range=tv:flags=accurate_rnd+full_chroma_int,format=gbrp16le', `lut3d=file=${fpath(b.cubeFile)}:interp=tetrahedral`);
   }
   parts.push('scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv444p10le');
+  // Grain before the zoom: ffmpeg 6.1's noise filter corrupts memory when its
+  // input size changes every frame (as it does during a push-in).
+  if (b.grain > 0.001) parts.push(`noise=alls=${Math.max(1, Math.round(b.grain * 9))}:allf=t`);
   // Zoom as a function of output time.
   let t = 0;
   const terms = [];
@@ -185,14 +187,14 @@ function baseChain(job, W, H) {
     t += d;
   }
   if (terms.length) {
-    const Z = `(1+${terms.join('+')})`;
+    // zoompan keeps a fixed output size. (scale with eval=frame resized the
+    // frame every frame of a push-in, which makes ffmpeg 6.1 rebuild the
+    // graph per frame and intermittently corrupt memory.) Same crop maths as
+    // the preview: window of iw/zoom centred on the subject, clamped.
+    const Z = `(1+${terms.join('+').replace(/\bt\b/g, 'it')})`;
     const fx = num(b.focus?.x ?? 0.5), fy = num(b.focus?.y ?? 0.5);
-    parts.push(
-      `scale=w='2*trunc(${W}*${Z}/2)':h='2*trunc(${H}*${Z}/2)':eval=frame:flags=lanczos+accurate_rnd+full_chroma_int`,
-      `crop=${W}:${H}:x='clip(${fx}*iw-${W}/2,0,iw-${W})':y='clip(${fy}*ih-${H}/2,0,ih-${H})'`,
-    );
+    parts.push(`zoompan=z='${Z}':x='clip(${fx}*iw-iw/zoom/2,0,iw-iw/zoom)':y='clip(${fy}*ih-ih/zoom/2,0,ih-ih/zoom)':d=1:s=${W}x${H}:fps=${F}`);
   }
-  if (b.grain > 0.001) parts.push(`noise=alls=${Math.max(1, Math.round(b.grain * 9))}:allf=t`);
   return parts.join(',');
 }
 
@@ -317,8 +319,11 @@ function startJob(body) {
   job.finished = new Promise(resolve => {
     proc.on('close', code => {
       job.done = true;
+      // ffmpeg stops reading once it has encoded the requested duration, which
+      // can be a frame or two before the browser finishes uploading: not an error.
+      if (code === 0 && /input closed/.test(job.error || '')) job.error = null;
       if (!job.error && job.cancelled) job.error = 'export cancelled';
-      if (code !== 0 && !job.cancelled) job.error = job.error || `ffmpeg exited with code ${code}: ${job.log.trim().split('\n').slice(-6).join('\n')}`;
+      if (code !== 0 && !job.cancelled) job.error = (job.error && !/input closed/.test(job.error) ? job.error : null) || `ffmpeg exited with code ${code}: ${job.log.trim().split('\n').slice(-6).join('\n')}`;
       job.turn.emit('advance'); // release any frame uploads still waiting their turn
       resolve();
     });
@@ -477,6 +482,7 @@ async function handle(req, res) {
     if (!job) return send(res, 404, {error: 'no job'});
     if (job.error || job.done) {
       req.resume();
+      if (job.done && !job.error) return send(res, 200, {frames: job.frames, ended: true});
       return send(res, 500, {error: job.error || 'job finished'});
     }
     const expected = job.width * job.height * 4;
@@ -494,19 +500,20 @@ async function handle(req, res) {
     while (job.next !== index && !job.error) await new Promise(r => job.turn.once('advance', r));
     if (job.error) return send(res, 500, {error: job.error});
     for (const chunk of chunks) {
-      if (!job.proc.stdin.write(chunk)) await new Promise(r => job.proc.stdin.once('drain', r));
-      if (job.error) break;
+      if (job.done || job.error) break;
+      // Never wait on a pipe ffmpeg has closed: race 'drain' against its exit.
+      if (!job.proc.stdin.write(chunk)) await Promise.race([new Promise(r => job.proc.stdin.once('drain', r)), job.finished]);
     }
     job.next++;
     job.turn.emit('advance');
-    if (job.error) return send(res, 500, {error: job.error});
+    if (job.error && !(job.done && /input closed/.test(job.error))) return send(res, 500, {error: job.error});
     job.frames++;
     return send(res, 200, {frames: job.frames});
   }
   if ((m = /^\/api\/export\/([\w-]+)\/finish$/.exec(p)) && req.method === 'POST') {
     const job = jobs.get(m[1]);
     if (!job) return send(res, 404, {error: 'no job'});
-    job.proc.stdin.end();
+    if (!job.done) job.proc.stdin.end();
     await job.finished;
     if (job.error) return send(res, 500, {error: job.error});
     const size = statSync(job.out).size;
