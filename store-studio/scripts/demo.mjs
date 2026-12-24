@@ -14,8 +14,7 @@ const text = Object.fromEntries(tree(`${plugin}theme`).map(p => [p, read(`theme/
 for (const p of ['inc/core.php', 'inc/forms.php']) text[p] = read(p);
 for (const p of ['index.html', 'store.html', 'blocks.html', 'schema.json']) text[`app/${p}`] = read(`app/${p}`);
 mkdirSync(`${out}pack`);
-cpSync(`${plugin}guide`, `${out}pack/guide`, {recursive: true});
-writeFileSync(`${out}pack/files.json`, JSON.stringify({guide: read('guide.html'), pictures: tree(`${plugin}guide`), text, app: tree(`${plugin}app`).filter(p => !/\.(html|json)$/.test(p))}));
+writeFileSync(`${out}pack/files.json`, JSON.stringify({guide: read('guide.html'), pictures: Object.fromEntries(tree(`${plugin}guide`).map(p => [p, readFileSync(`${plugin}guide/${p}`).toString('base64')])), text, app: tree(`${plugin}app`).filter(p => !/\.(html|json)$/.test(p))}));
 
 const about = 'An online store builder sandbox. Pick one of twelve ready-made store templates with scroll animations, drag in blocks such as headers, heroes, product grids, booking forms and footers from eleven visual styles, edit products, colours, fonts, motion and SEO, preview on desktop, tablet and phone, try the shop with a working bag and demo checkout, and download the design as a WordPress theme zip. A website builder or theme customizer for shops.';
 writeFileSync(`${out}index.html`, readFileSync(`${out}index.html`, 'utf8').replace('</title>', `</title>\n    <meta name="claude:search" content="${about}">`));
