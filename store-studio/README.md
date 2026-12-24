@@ -35,6 +35,8 @@ npm run studio:dev
 
 `studio:build` builds the app into the plugin; `studio:package` also makes the zip. Thumbnails: `node store-studio/scripts/previews.mjs` while the dev server runs.
 
+`npm run studio:demo` makes `demo/`, a plain-web copy that builds the theme zip in the browser. It has no payment step, so do not host it publicly once you charge.
+
 - `src/storefront/` draws a store from a design. The editor, published pages and sold themes all use it.
 - `src/studio/` is the editor. `src/templates.ts` has the ready-made stores.
 - `plugin/store-studio/` is the plugin. `inc/core.php` is also copied into each theme; `theme/` and `guide.html` are what buyers receive.

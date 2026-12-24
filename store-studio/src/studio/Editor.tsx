@@ -178,7 +178,7 @@ export function Editor({initial, saved: savedAtStart, onExit}: {initial: Design;
           content={<LayoutContent padding={0}>{panel}<Divider /><Section variant="transparent" padding={4}><Credits /></Section></LayoutContent>}
         />
       </Dialog>}
-      {!isTheme && <ShipDialog isOpen={shipping} onOpenChange={setShipping} onSave={save} />}
+      {!isTheme && <ShipDialog isOpen={shipping} onOpenChange={setShipping} onSave={save} design={design} />}
     </>
   );
 }

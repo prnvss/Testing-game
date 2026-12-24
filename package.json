@@ -11,7 +11,8 @@
     "validate": "jiti scripts/validate-cases.ts",
     "studio:dev": "vite --config store-studio/vite.config.ts",
     "studio:build": "tsc -p store-studio --noEmit && vite build --config store-studio/vite.config.ts",
-    "studio:package": "npm run studio:build && node store-studio/scripts/package.mjs"
+    "studio:package": "npm run studio:build && node store-studio/scripts/package.mjs",
+    "studio:demo": "npm run studio:build && node store-studio/scripts/demo.mjs"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.6.7",
@@ -35,6 +36,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "fflate": "^0.8.4",
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"

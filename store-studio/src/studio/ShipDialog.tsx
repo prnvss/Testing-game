@@ -8,11 +8,14 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {api, wp, type Saved} from '../api';
+import type {Design} from '../model';
+import {buildPack, savePack} from './pack';
 
-interface Props {isOpen: boolean; onOpenChange: (o: boolean) => void; onSave: () => Promise<Saved>}
+interface Props {isOpen: boolean; onOpenChange: (o: boolean) => void; onSave: () => Promise<Saved>; design: Design}
 
-export function ShipDialog({isOpen, onOpenChange, onSave}: Props) {
+export function ShipDialog({isOpen, onOpenChange, onSave, design}: Props) {
   const [url, setUrl] = useState('');
+  const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const run = (fn: () => Promise<void>) => async () => {
     setError('');
@@ -28,6 +31,7 @@ export function ShipDialog({isOpen, onOpenChange, onSave}: Props) {
     (window.top ?? window).location.assign(to);
   });
   const download = run(async () => {
+    if (!wp) return setDone(await savePack(await buildPack(design)));
     window.location.assign(api.themeUrl(await onSave()));
   });
   const publish = run(async () => {
@@ -46,16 +50,19 @@ export function ShipDialog({isOpen, onOpenChange, onSave}: Props) {
             <ListItem label="Your products, ready to load into WooCommerce" />
             <ListItem label="A step-by-step setup guide, from upload to first sale" />
           </List>
-          {wp?.freeTheme ? (
-            <HStack><Button label="Download the theme" variant="primary" clickAction={download} /></HStack>
-          ) : wp?.sellingTheme ? (
+          {!wp || wp.freeTheme ? (
+            <VStack gap={3}>
+              <HStack><Button label="Download the theme" variant="primary" clickAction={download} /></HStack>
+              {done && <Banner status="success" title="Your theme is on its way" description="Unzip it and open START-HERE.html. It walks you through installing the theme and WooCommerce." />}
+            </VStack>
+          ) : wp.sellingTheme ? (
             <HStack gap={3} vAlign="center"><Button label={`Buy the theme, ${wp.priceLabel}`} variant="primary" clickAction={buy} /></HStack>
           ) : (
             <Banner
               status="info"
-              title={wp ? 'Theme sales are not ready yet' : 'Downloads run on your WordPress site'}
-              description={wp ? (wp.adminUrl ? 'Charging is on, but WooCommerce has to be active and the price above zero.' : 'Please check back soon.') : 'This is the demo. In the plugin, a button here builds the theme from your design. It is free until you switch on charging.'}
-              endContent={wp?.adminUrl ? <Link href={wp.adminUrl} target="_top">Open settings</Link> : undefined}
+              title="Theme sales are not ready yet"
+              description={wp.adminUrl ? 'Charging is on, but WooCommerce has to be active and the price above zero.' : 'Please check back soon.'}
+              endContent={wp.adminUrl ? <Link href={wp.adminUrl} target="_top">Open settings</Link> : undefined}
             />
           )}
           {wp?.sellingTheme && <Text type="supporting" color="secondary">The download unlocks as soon as your payment clears.</Text>}
