@@ -125,6 +125,9 @@ abstract class Store_Studio_El extends Widget_Base {
 		$def    = $this->def();
 		$styles = array();
 		foreach ( $def['styles'] as $s ) {
+			if ( ! empty( $s['old'] ) ) {
+				continue;
+			}
 			$styles[ $s['id'] ] = $s['label'] . ' (' . $s['family'] . ')';
 		}
 		$this->start_controls_section( 'content', array( 'label' => $def['label'] ) );

@@ -7,7 +7,7 @@ import {newSection, TEMPLATES} from './templates';
 /** Development only: draws one block on its own for the library pictures. ?block=hero/dive */
 const [type, variant] = (new URLSearchParams(location.search).get('block') ?? 'hero/poster').split('/');
 const family = styleOf(type, variant)!.family.toLowerCase();
-const from = TEMPLATES.find(t => t.id === family)!.make();
+const from = TEMPLATES.find(t => t.id === (family === 'marlow' ? 'remix' : family))!.make();
 const section = from.sections.find(s => s.type === type && s.variant === variant) ?? newSection(type, variant);
 /** See-through menus are only visible on top of something. */
 const clear = ['overlay', 'glass'].includes(variant);

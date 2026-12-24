@@ -9,10 +9,10 @@ const at = p => fileURLToPath(new URL(`../public/previews/${p}`, import.meta.url
 mkdirSync(at('blocks'), {recursive: true});
 const jobs = [
   ...['dune', 'parade', 'courtside', 'ribbon', 'halo', 'iris', 'cirrus', 'avenue', 'playhouse', 'supper', 'haven', 'remix'].map(id => ({url: `store.html?template=${id}`, file: `${id}.jpg`, h: 1080, scale: 0.8334, wait: 3200})),
-  ...SECTIONS.flatMap(d => d.styles.map(s => ({url: `preview.html?block=${d.type}/${s.id}`, file: `blocks/${d.type}-${s.id}.jpg`, h: 960, scale: 0.36, wait: 700}))),
+  ...SECTIONS.flatMap(d => d.styles.filter(s => !s.old).map(s => ({url: `preview.html?block=${d.type}/${s.id}`, file: `blocks/${d.type}-${s.id}.jpg`, h: 960, scale: 0.36, wait: 700}))),
 ];
 const browser = await chromium.launch();
-await Promise.all(Array.from({length: 4}, async () => {
+await Promise.all(Array.from({length: 6}, async () => {
   for (let job; (job = jobs.shift());) {
     const page = await browser.newPage({viewport: {width: 1440, height: job.h}, deviceScaleFactor: job.scale});
     await page.goto(`${base}/${job.url}`);
@@ -27,7 +27,7 @@ await Promise.all(Array.from({length: 4}, async () => {
       const gap = tall ? Math.max(0, (high - tall) / 2) : 0;
       document.body.style.background = getComputedStyle(host.shadowRoot.querySelector('.ss')).backgroundColor;
       host.style.marginTop = `${gap}px`;
-      return {x: el.matches('.header,.announcement-ticker') ? 0 : (1440 - wide) / 2, y: 0, width: wide, height: high};
+      return {x: el.matches('.header,.announcement-ticker,.footer,.stats-count,.quotes-cards,.newsletter-ruled,.statement-letter,.statement-twotone,.faq,.tiles-quartet,.perks') ? 0 : (1440 - wide) / 2, y: 0, width: wide, height: high};
     }) : undefined;
     await page.screenshot({path: at(job.file), type: 'jpeg', quality: 80, clip});
     await page.close();

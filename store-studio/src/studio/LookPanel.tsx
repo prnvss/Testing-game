@@ -47,9 +47,9 @@ export function LookPanel({design, update, onPlay}: {design: Design; update: Upd
       <Heading level={4}>Start from a look</Heading>
       <Grid columns={2} gap={2}>
         {Object.entries(LOOKS).map(([id, look]) => (
-          <SelectableCard key={id} label={`${id} look`} padding={3} isSelected={JSON.stringify(look) === JSON.stringify(l)} onChange={() => update(d => ({...d, look: {...look}}))}>
+          <SelectableCard key={id} label={`${id === 'remix' ? 'marlow' : id} look`} padding={3} isSelected={JSON.stringify(look) === JSON.stringify(l)} onChange={() => update(d => ({...d, look: {...look}}))}>
             <VStack gap={2}>
-              <Text weight="semibold">{id[0].toUpperCase() + id.slice(1)}</Text>
+              <Text weight="semibold">{id === 'remix' ? 'Marlow' : id[0].toUpperCase() + id.slice(1)}</Text>
               <HStack gap={1} aria-hidden>{[look.bg, look.surface, look.text, look.accent].map((c, i) => <Text key={i} display="block" style={chip(c)}>{' '}</Text>)}</HStack>
             </VStack>
           </SelectableCard>
@@ -60,6 +60,8 @@ export function LookPanel({design, update, onPlay}: {design: Design; update: Upd
       {weak && <Text type="supporting" color="secondary">{weak}</Text>}
       <Heading level={4}>Type</Heading>
       <Selector label="Headings" options={fonts} value={l.display} onChange={display => set({display})} />
+      <Selector label="Heading weight" options={[{value: '', label: 'As the font intends'}, {value: '300', label: 'Light'}, {value: '400', label: 'Regular'}, {value: '500', label: 'Medium'}, {value: '600', label: 'Semibold'}, {value: '700', label: 'Bold'}]} value={l.weight ? String(l.weight) : ''} onChange={v => set({weight: Number(v) || undefined})} />
+      <Selector label="Store name" options={[{value: '', label: 'Same as headings'}, ...fonts]} value={l.mark ?? ''} onChange={v => set({mark: v || undefined})} />
       <Selector label="Body" options={fonts} value={l.body} onChange={body => set({body})} />
       <Switch label="Headings and buttons in capitals" value={l.caps} onChange={caps => set({caps})} />
       <Heading level={4}>Shape</Heading>

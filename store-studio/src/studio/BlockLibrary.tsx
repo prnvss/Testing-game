@@ -20,7 +20,7 @@ export function BlockLibrary({onAdd, onClose}: Props) {
   const [family, setFamily] = useState('*');
   const groups = SECTIONS
     .filter(d => type === '*' || d.type === type)
-    .map(d => ({...d, styles: d.styles.filter(s => family === '*' || s.family === family)}))
+    .map(d => ({...d, styles: d.styles.filter(s => !s.old && (family === '*' || s.family === family))}))
     .filter(d => d.styles.length);
   return (
     <VStack gap={4}>

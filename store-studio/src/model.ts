@@ -56,6 +56,10 @@ export interface Look {
   onAccent: string;
   display: string;
   body: string;
+  /** Font for the shop's name. Follows the headings when empty. */
+  mark?: string;
+  /** Heading weight, 300 to 800. Each font brings its own when empty. */
+  weight?: number;
   radius: number;
   button: 'pill' | 'soft' | 'square';
   caps: boolean;

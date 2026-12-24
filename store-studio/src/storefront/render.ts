@@ -6,7 +6,7 @@ import * as more from './scenes';
 
 export * from './html';
 
-export type Card = 'words' | 'editorial' | 'ruled' | 'gallery' | 'sizes' | 'toybox';
+export type Card = 'words' | 'editorial' | 'ruled' | 'gallery' | 'sizes' | 'toybox' | 'atelier';
 export function productCard(p: Product, kind: Card, c: Ctx) {
   const d = c.design;
   const wished = c.wish.has(p.id);
@@ -17,6 +17,7 @@ export function productCard(p: Product, kind: Card, c: Ctx) {
   const attrs = `data-product="${esc(p.id)}"`;
   if (kind === 'sizes') return more.sizeCard(p, c, {badge, heart, open, attrs});
   if (kind === 'toybox') return more.toyCard(p, c, {badge, heart, open, add, attrs});
+  if (kind === 'atelier') return more.atelierCard(p, c, {badge, heart, open, add, attrs});
   if (kind === 'words') {
     const word = p.word || p.name.split(' ').pop() || '';
     return `<article class="pc pc-words" ${attrs}><header><b>${esc(word)}</b>${badge}</header>${open('shot', pic(p.image, p.name))}<footer><span><strong>${esc(p.name)}</strong><em>${esc(p.tagline)}</em></span>${price(p, d)}</footer>${add('quick', p.soldOut ? 'Sold out' : 'Add to bag')}</article>`;
@@ -33,7 +34,7 @@ export function productCard(p: Product, kind: Card, c: Ctx) {
 /** The card a shop page uses follows the first product section, so pages match the home page. */
 export const cardOf = (d: Design): Card => {
   const v = d.sections.find(s => s.type === 'products' && !s.hidden)?.variant;
-  return v === 'editorial' || v === 'ruled' || v === 'gallery' || v === 'words' || v === 'sizes' || v === 'toybox' ? v : v === 'ring' || v === 'menu' ? 'gallery' : v === 'lookbook' ? 'ruled' : 'editorial';
+  return v === 'editorial' || v === 'ruled' || v === 'gallery' || v === 'words' || v === 'sizes' || v === 'toybox' || v === 'atelier' ? v : v === 'menu' ? 'atelier' : v === 'ring' ? 'gallery' : v === 'lookbook' ? 'ruled' : 'editorial';
 };
 
 const RIBBONS: Record<string, string[]> = {
@@ -187,7 +188,7 @@ function body(s: Section, v: string, c: Ctx): string {
       const cards = its.map((it, i) => `<article>${go(it.to, 'im', pic(it.image, it.title), it.title)}<h3${ed(c, `items.${i}.title`)}>${esc(it.title)}</h3><small>${esc(it.meta)}</small></article>`).join('');
       return v === 'grid' ? `${h()}<div class="set">${cards}</div>` : `${h()}<div class="railwrap"><div class="rail">${cards}</div>${railNav}</div>`;
     }
-    case 'perks': return `${h('h3')}<ul>${its.map((it, i) => `<li>${icon(it.icon)}<span${ed(c, `items.${i}.text`)}>${esc(it.text)}</span></li>`).join('')}</ul>`;
+    case 'perks': return `${h('h3')}<ul>${its.map((it, i) => `<li>${v === 'plain' ? '' : icon(it.icon)}<span${ed(c, `items.${i}.text`)}>${esc(it.text)}</span>${v === 'plain' && it.note ? `<small${ed(c, `items.${i}.note`)}>${esc(it.note)}</small>` : ''}</li>`).join('')}</ul>`;
     case 'newsletter': return `${v === 'photo' ? pic(str(s, 'image')) : ''}<div class="copy">${h()}${p()}<form data-act="subscribe"><input type="email" required placeholder="Email address" aria-label="Email address"><button class="btn" type="submit">${esc(str(s, 'cta'))}</button></form></div>`;
     case 'footer': {
       const groups = new Map<string, Item[]>();
@@ -200,7 +201,7 @@ function body(s: Section, v: string, c: Ctx): string {
       const note = `<p class="note"${ed(c, 'note')}>${esc(str(s, 'note'))}</p>`;
       if (v === 'wordmark') return `<svg class="mark" viewBox="0 0 1000 ${Math.round(size * 1.08)}" role="img" aria-label="${esc(mark)}"><text x="${500 - size * 0.025}" y="${Math.round(size * 0.86)}" font-size="${size}" text-anchor="middle">${esc(mark)}</text></svg><div class="cols">${note}<div class="groups">${cols}</div></div>${small}`;
       if (v === 'block') return more.footerBlock(s, c, cols, small);
-      if (v === 'columns') return `<div class="cols"><div class="lead"><h2>${esc(mark)}</h2>${note}</div><div class="groups">${cols}</div></div>${small}`;
+      if (v === 'columns' || v === 'ledger') return `<div class="cols"><div class="lead"><h2>${esc(mark)}</h2>${note}</div><div class="groups">${cols}</div></div>${small}`;
       return `<div class="groups">${cols}</div>${note}${small}`;
     }
   }
@@ -218,7 +219,8 @@ export function sectionHtml(s: Section, c: Ctx) {
 export function lookVars(d: Design) {
   const l = d.look, f = FONTS[l.display] ?? FONTS.outfit, b = FONTS[l.body] ?? FONTS.outfit;
   const r = Math.max(0, Math.min(40, Number(l.radius) || 0));
+  const w = Math.max(100, Math.min(900, Number(l.weight) || f.weight));
   const btn = l.button === 'pill' ? '999px' : l.button === 'soft' ? '6px' : '0';
   const col = (k: keyof typeof l, fb: string) => safeColor(l[k]) || fb;
-  return `--bg:${col('bg', '#fff')};--surface:${col('surface', '#f5f5f5')};--text:${col('text', '#111')};--muted:${col('muted', '#666')};--line:${col('line', '#ddd')};--accent:${col('accent', '#111')};--on:${col('onAccent', '#fff')};--display:${f.stack};--mark:${l.display === 'oxanium' ? `'Outfit Variable'` : f.stack};--dw:${f.weight};--body:${b.stack};--r:${r}px;--btn:${btn};--case:${l.caps ? 'uppercase' : 'none'}`;
+  return `--bg:${col('bg', '#fff')};--surface:${col('surface', '#f5f5f5')};--text:${col('text', '#111')};--muted:${col('muted', '#666')};--line:${col('line', '#ddd')};--accent:${col('accent', '#111')};--on:${col('onAccent', '#fff')};--display:${f.stack};--mark:${l.mark && FONTS[l.mark] ? FONTS[l.mark].stack : l.display === 'oxanium' ? `'Outfit Variable'` : f.stack};--mw:${l.mark && FONTS[l.mark] ? FONTS[l.mark].weight : w};--dw:${w};--body:${b.stack};--r:${r}px;--btn:${btn};--case:${l.caps ? 'uppercase' : 'none'}`;
 }

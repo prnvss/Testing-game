@@ -74,7 +74,7 @@ add_action(
 		$display = isset( $fonts[ $look['display'] ] ) ? $fonts[ $look['display'] ] : $fonts['inter'];
 		$body    = isset( $fonts[ $look['body'] ] ) ? $fonts[ $look['body'] ] : $fonts['inter'];
 		$btn     = array( 'pill' => '99px', 'soft' => '6px', 'square' => '0px' );
-		$vars   .= '--ss-display:' . $display['stack'] . ';--ss-weight:' . (int) $display['weight'] . ';--ss-body:' . $body['stack'] . ';--ss-radius:' . absint( $look['radius'] ) . 'px;--ss-btn:' . ( isset( $btn[ $look['button'] ] ) ? $btn[ $look['button'] ] : '6px' ) . ';';
+		$vars   .= '--ss-display:' . $display['stack'] . ';--ss-weight:' . ( empty( $look['weight'] ) ? (int) $display['weight'] : max( 100, min( 900, absint( $look['weight'] ) ) ) ) . ';--ss-body:' . $body['stack'] . ';--ss-radius:' . absint( $look['radius'] ) . 'px;--ss-btn:' . ( isset( $btn[ $look['button'] ] ) ? $btn[ $look['button'] ] : '6px' ) . ';';
 		wp_add_inline_style( 'store-theme', ':root{' . $vars . '}' );
 	}
 );

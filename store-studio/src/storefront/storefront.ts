@@ -1,10 +1,11 @@
 import base from './storefront.css?inline';
 import scenes from './scenes.css?inline';
+import house from './house.css?inline';
 import {categoriesOf, money, MOTION, type Design, type Product, type Variation} from '../model';
 import {cardOf, esc, go, icon, lookVars, pic, pickProducts, price, productCard, sectionHtml, stars, type Ctx, type UiState} from './render';
 import {Motion} from './motion';
 
-const css = base + scenes;
+const css = base + scenes + house;
 
 export interface Line {id: string; option: string; variation?: number; qty: number; price: number}
 export interface Options {
@@ -185,6 +186,7 @@ export class Storefront {
     const vars = lookVars(d);
     this.scroller.setAttribute('style', vars);
     this.overlay.setAttribute('style', vars);
+    this.root.querySelector('.toast')!.setAttribute('style', vars);
     this.motion.configure({...MOTION, ...d.motion, edit: c.edit});
     const visible = d.sections.filter(s => !s.hidden);
     const blocks = this.view === 'home'

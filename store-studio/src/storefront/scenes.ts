@@ -3,7 +3,7 @@ import {imageUrl} from '../media';
 import {ed, esc, go, icon, items, pic, price, railNav, safeColor, stars, str, type Ctx} from './html';
 
 /**
- * Markup for the scroll scenes and the Iris, Cirrus, Avenue, Playhouse, Supper and Haven styles.
+ * Markup for the scroll scenes and the Iris, Cirrus, Avenue, Playhouse, Supper, Haven and Marlow styles.
  *
  * A scene is `.pin > .hold`: the pin is several screens tall and the hold sticks while you pass it.
  * The motion engine writes progress (0 to 1) to `--p` on the pin and the stylesheet does the rest,
@@ -31,7 +31,12 @@ export function header(s: Section, v: string, c: Ctx, p: HeaderParts) {
   if (v === 'overlay') return `<div class="bar">${p.logo}<nav class="links">${p.links}</nav><span class="right">${p.icons}${cta}<span class="burger">${p.burger}</span></span></div>`;
   if (v === 'glass') return `<div class="bar"><span class="burger">${p.burger}</span>${p.logo}<nav class="links">${p.links}</nav><span class="right">${p.icons}${cta}</span></div>`;
   if (v === 'avenue') return `<div class="top"><span class="burger">${p.burger}</span><nav class="left">${items(s, 'left').map(l => go(l.to, 'nav', esc(l.label))).join('')}</nav>${p.logo}<span class="right">${p.searchBox}<button type="button" class="nav" data-act="wishlist">Saved</button><button type="button" class="nav always" data-act="bag">Bag${c.bagCount ? ` (${c.bagCount})` : ''}</button></span></div><nav class="links">${items(s, 'links').map(l => go(l.to, /sale/i.test(l.label) ? 'nav hot' : 'nav', esc(l.label))).join('')}</nav>`;
-  if (v === 'block') return `<div class="bar"><span class="burger">${p.burger}</span>${p.logo}<nav class="links">${p.links}</nav>${cta}${p.searchBox}${p.icons}</div>`;
+  if (v === 'block') return `<div class="bar"><span class="burger">${p.burger}</span>${p.logo}<nav class="links">${p.links}</nav>${str(s, 'cta') ? go(href(s, 'ctaTo'), 'nav cta', esc(str(s, 'cta'))) : ''}${p.icons}</div>`;
+  if (v === 'atelier') return `<div class="bar"><span class="left"><span class="burger">${p.burger}</span><nav class="links">${p.links}</nav></span>${p.logo}<span class="right">${p.icons}${cta}</span></div>`;
+  if (v === 'clinic') {
+    const phone = str(s, 'phone');
+    return `<div class="bar"><span class="burger">${p.burger}</span>${p.logo}<nav class="links">${p.links}</nav><span class="right">${phone ? go(`tel:${phone.replace(/[^+\d]/g, '')}`, 'nav tel', esc(phone)) : ''}${p.icons}${cta}</span></div>`;
+  }
   return '';
 }
 
@@ -41,12 +46,16 @@ export function hero(s: Section, v: string, c: Ctx, p: HeroParts) {
   const cta2 = str(s, 'cta2') ? go(href(s, 'to2'), 'btn ghost', esc(str(s, 'cta2'))) : '';
   const row = p.cta || cta2 ? `<div class="row">${p.cta}${cta2}</div>` : '';
   const cut = (k: string, cls: string) => (imageUrl(str(s, k)) ? `<img class="${cls}" src="${esc(imageUrl(str(s, k)))}" alt="" decoding="async">` : '');
-  if (v === 'dive') return pin(4, 0, `<div class="frame">${pic(str(s, 'back'), '', 'sky')}${p.title}</div>${cut('object', 'orb')}<p class="after" style="--n:${count(str(s, 'text'))}">${words(c, 'text', str(s, 'text'))}</p><span class="cue" aria-hidden="true">Scroll</span>`);
+  if (v === 'dive') return pin(4, 0, `<div class="frame">${pic(str(s, 'back'), '', 'sky')}</div>${p.title}${cut('object', 'orb')}<p class="after" style="--n:${count(str(s, 'text'))}">${words(c, 'text', str(s, 'text'))}</p><span class="cue" aria-hidden="true">Scroll</span>`);
   if (v === 'drift') return pin(2.6, 0.62, `${pic(str(s, 'back'), '', 'sky')}<div class="copy">${p.kicker}${p.title}${p.text}${p.cta}</div>${cut('object', 'a')}${cut('object2', 'b')}`);
   if (v === 'plate') return pin(1.9, 0, `${p.kicker}${p.title}${cut('object', 'plate')}<div class="copy">${p.text}${row}</div>`);
   if (v === 'split') return `<div class="shotside">${pic(str(s, 'image'))}</div><div class="copy">${p.kicker}${p.title}${p.cta.replace('class="btn"', 'class="more"')}</div>`;
   if (v === 'angle') return `<div class="ground" aria-hidden="true"></div><div class="copy">${p.kicker}${p.title}${p.text}${row}</div><div class="toys">${cut('object2', 'back')}${cut('object', 'front')}</div>`;
-  if (v === 'badges') return `<div class="copy">${p.kicker}${p.title}${p.text}${row}</div><div class="pane"><span class="blob" aria-hidden="true"></span><div class="mask">${pic(str(s, 'image'))}</div>${items(s, 'badges').map((b, i) => `<div class="float f${i + 1}"><b${ed(c, `badges.${i}.title`)}>${esc(b.title)}</b><span${ed(c, `badges.${i}.text`)}>${esc(b.text)}</span></div>`).join('')}</div>`;
+  const facts = `<dl class="facts">${items(s, 'badges').map((b, i) => `<div><dt${ed(c, `badges.${i}.title`)}>${esc(b.title)}</dt><dd${ed(c, `badges.${i}.text`)}>${esc(b.text)}</dd></div>`).join('')}</dl>`;
+  if (v === 'badges') return `<div class="copy">${p.kicker}${p.title}${p.text}${row}${facts}</div><div class="pane">${pic(str(s, 'image'))}</div>`;
+  if (v === 'framed') return `<div class="shotside">${pic(str(s, 'image'))}</div><div class="copy"><div>${p.kicker}${p.title}</div><div>${p.text}${row}</div></div>`;
+  if (v === 'opening') return `<div class="top">${p.title}<div class="copy">${p.text}${row}</div></div><div class="duo"><div class="shotside">${pic(str(s, 'image'))}</div><div class="side">${facts}<div class="shotside">${pic(str(s, 'image2'))}</div></div></div>`;
+  if (v === 'still') return `<div class="shotside">${pic(str(s, 'image'))}</div><div class="copy">${p.kicker}${p.title}${p.text}${p.cta.replace('class="btn"', 'class="more"')}</div>`;
   if (v === 'stagger') {
     const full = str(s, 'title'), w = full.split(/\s+/).filter(Boolean);
     const lines = w.length > 3 ? [w.slice(0, Math.ceil(w.length / 3)), w.slice(Math.ceil(w.length / 3), Math.ceil((2 * w.length) / 3)), w.slice(Math.ceil((2 * w.length) / 3))] : w.map(x => [x]);
@@ -70,9 +79,12 @@ export function sizeCard(p: Product, c: Ctx, k: CardParts) {
 export function toyCard(p: Product, c: Ctx, k: CardParts) {
   return `<article class="pc pc-toybox" ${k.attrs}><div class="frame">${k.open('shot', pic(p.image, p.name))}${k.badge}${k.heart}</div><footer><span class="name">${esc(p.name)}</span><span class="facts">${esc(p.tagline)}</span><span class="rate">${stars(p)}</span>${price(p, c.design)}${k.add?.('btn', p.soldOut ? 'Sold out' : 'Add to bag') ?? ''}</footer></article>`;
 }
+export function atelierCard(p: Product, c: Ctx, k: CardParts) {
+  return `<article class="pc pc-atelier" ${k.attrs}><div class="frame">${k.open('shot', pic(p.image, p.name))}${k.heart}</div><footer><span class="name">${esc(p.name)}</span>${price(p, c.design)}<em>${esc(p.tagline)}</em>${k.add?.('more', p.soldOut ? 'Sold out' : 'Add to bag') ?? ''}</footer></article>`;
+}
 interface ListParts {list: Product[]; h: string; cta: string; tabs: string; empty: string}
 export function products(s: Section, v: string, c: Ctx, p: ListParts) {
-  const card = (x: Product, kind: 'sizes' | 'toybox') => {
+  const card = (x: Product, kind: 'sizes' | 'toybox' | 'atelier') => {
     const wished = c.wish.has(x.id), id = esc(x.id), name = esc(x.name);
     const parts: CardParts = {
       badge: x.soldOut ? '<span class="badge">Sold out</span>' : x.badge ? `<span class="badge">${esc(x.badge)}</span>` : '',
@@ -81,16 +93,17 @@ export function products(s: Section, v: string, c: Ctx, p: ListParts) {
       open: (cls, inner) => `<button type="button" class="${cls}" data-act="go" data-to="product:${id}" aria-label="${name}">${inner}</button>`,
       add: (cls, inner) => `<button type="button" class="${cls}" data-act="add" data-id="${id}" ${x.soldOut ? 'disabled' : ''} aria-label="Add ${name} to bag">${inner}</button>`,
     };
-    return kind === 'sizes' ? sizeCard(x, c, parts) : toyCard(x, c, parts);
+    return kind === 'sizes' ? sizeCard(x, c, parts) : kind === 'atelier' ? atelierCard(x, c, parts) : toyCard(x, c, parts);
   };
   const text = str(s, 'text');
   const intro = text || c.edit ? `<p${ed(c, 'text')}>${esc(text)}</p>` : '';
   if (v === 'sizes') return `<div class="head">${p.h}${p.tabs}${p.cta}</div><div class="grid c4">${p.list.map(x => card(x, 'sizes')).join('')}${p.empty}</div>`;
-  if (v === 'toybox') return `<div class="head">${p.h}${p.cta}</div>${p.tabs}<div class="railwrap"><div class="rail">${p.list.map(x => card(x, 'toybox')).join('')}${p.empty}</div>${railNav}</div>`;
+  if (v === 'atelier') return `<div class="head">${p.h}${intro}${p.cta}</div>${p.tabs}<div class="grid">${p.list.map(x => card(x, 'atelier')).join('')}${p.empty}</div>`;
+  if (v === 'toybox') return `<div class="head">${p.h}${p.tabs}${p.cta}</div><div class="railwrap"><div class="rail">${p.list.map(x => card(x, 'toybox')).join('')}${p.empty}</div>${railNav}</div>`;
   if (v === 'menu') {
     const groups = new Map<string, Product[]>();
     for (const x of p.list) groups.set(x.category, [...(groups.get(x.category) ?? []), x]);
-    return `<div class="head">${p.h}${intro}${p.tabs}</div><div class="lists">${[...groups].map(([g, ps]) => `<section><h3>${esc(g)}</h3>${ps.map(x => `<article class="dish" data-product="${esc(x.id)}"><button type="button" class="open" data-act="go" data-to="product:${esc(x.id)}" aria-label="${esc(x.name)}"><span class="name">${esc(x.name)}</span><i aria-hidden="true"></i>${price(x, c.design)}<small>${esc(x.tagline)}${x.badge ? ` <em>${esc(x.badge)}</em>` : ''}</small></button><button type="button" class="plus" data-act="add" data-id="${esc(x.id)}" ${x.soldOut ? 'disabled' : ''} aria-label="Add ${esc(x.name)} to bag">${icon('plus')}</button><span class="peek" aria-hidden="true">${pic(x.image)}</span></article>`).join('')}</section>`).join('')}${p.empty}</div>${p.cta}`;
+    return `<div class="head">${p.h}${intro}${p.tabs}</div><div class="lists">${[...groups].map(([g, ps]) => `<section><h3>${esc(g)}</h3>${ps.map(x => `<article class="dish" data-product="${esc(x.id)}"><button type="button" class="open" data-act="go" data-to="product:${esc(x.id)}" aria-label="${esc(x.name)}"><span class="name">${esc(x.name)}</span><i aria-hidden="true"></i>${price(x, c.design)}<small>${esc(x.tagline)}${x.badge ? `&nbsp;<em>${esc(x.badge)}</em>` : ''}</small></button><button type="button" class="plus" data-act="add" data-id="${esc(x.id)}" ${x.soldOut ? 'disabled' : ''} aria-label="Add ${esc(x.name)} to bag">${icon('plus')}</button><span class="peek" aria-hidden="true">${pic(x.image)}</span></article>`).join('')}</section>`).join('')}${p.empty}</div>${p.cta}`;
   }
   if (v === 'ring') {
     const n = Math.max(5, p.list.length);
@@ -114,8 +127,10 @@ export function tiles(s: Section, v: string, c: Ctx, its: Item[]) {
   }
   if (v === 'labels') return `${h}<div class="set">${its.map((it, i) => `<article>${go(it.to, 'im', pic(it.image, it.title), it.title)}<div>${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}${t(it, i)}${it.cta ? go(it.to, 'label', esc(it.cta)) : ''}</div></article>`).join('')}</div>`;
   if (v === 'pop') return `${h}<div class="set">${its.map((it, i) => `<article class="k${i % 6}">${go(it.to, 'im', pic(it.image, it.title), it.title)}<div>${t(it, i)}${tx(it, i)}</div></article>`).join('')}</div>`;
+  if (v === 'quartet') return `${h || p ? `<div class="head">${h}${p}</div>` : ''}<div class="set n${its.length}">${its.map((it, i) => `<article>${go(it.to, 'im', pic(it.image, it.title), it.title)}${t(it, i)}${tx(it, i)}${it.cta ? go(it.to, 'more', esc(it.cta)) : ''}</article>`).join('')}</div>`;
+  if (v === 'pair') return `${h}<div class="set">${its.slice(0, 2).map((it, i) => `<article>${go(it.to, 'im', pic(it.image, it.title), it.title)}<div>${t(it, i)}${tx(it, i)}${it.cta ? go(it.to, 'more', esc(it.cta)) : ''}</div></article>`).join('')}</div>`;
   if (v === 'circles') return `${h}<div class="railwrap"><div class="rail">${its.map((it, i) => `<article>${go(it.to, 'im', pic(it.image, it.title), it.title)}${t(it, i)}${tx(it, i)}</article>`).join('')}</div>${railNav}</div>`;
-  if (v === 'services') return `<div class="head">${h}${p}</div><div class="set">${its.map((it, i) => `<article>${go(it.to, 'im', pic(it.image, it.title), it.title)}<div><span class="no">${String(i + 1).padStart(2, '0')}</span>${t(it, i)}${tx(it, i)}${it.cta ? go(it.to, 'more', esc(it.cta)) : ''}</div></article>`).join('')}</div>`;
+  if (v === 'services') return `<div class="head">${h}${p}</div><div class="set">${its.map((it, i) => `<article>${go(it.to, 'im', pic(it.image, it.title), it.title)}<div>${t(it, i)}${tx(it, i)}${it.cta ? go(it.to, 'more', esc(it.cta)) : ''}</div></article>`).join('')}</div>`;
   return '';
 }
 
@@ -146,6 +161,11 @@ export function body(s: Section, v: string, c: Ctx, its: Item[]): string {
     }
     case 'media-grow': return pin(2.4, 1, `<div class="win">${pic(its[0]?.image ?? '')}</div><div class="copy">${h()}${p()}</div>`);
     case 'media-device': return pin(3, 0.35, `<div class="copy">${h()}${p()}</div><div class="lap"><div class="lid"><div class="scr">${pic(its[0]?.image ?? '')}</div></div><div class="base"></div></div>${its[0]?.title ? `<h3 class="last"${ed(c, 'items.0.title')}>${esc(its[0].title)}</h3>` : ''}`);
+    case 'media-story': {
+      const k = str(s, 'kicker');
+      const points = its.map((it, i) => (it.title || it.text ? `<li><b${ed(c, `items.${i}.title`)}>${esc(it.title)}</b><span${ed(c, `items.${i}.text`)}>${esc(it.text)}</span></li>` : '')).join('');
+      return `<div class="both${s.props.flip === true ? ' flip' : ''}"><div class="pane">${pic(its[0]?.image ?? '')}</div><div class="copy">${k ? `<span class="kicker"${ed(c, 'kicker')}>${esc(k)}</span>` : ''}${h()}${p()}${points ? `<ul class="points">${points}</ul>` : ''}${str(s, 'cta') ? go(href(s), 'more', esc(str(s, 'cta'))) : ''}</div></div>`;
+    }
     case 'logos-aurora': {
       const one = its.map(it => (imageUrl(it.image) ? pic(it.image, it.label) : `<b>${esc(it.label)}</b>`)).join('');
       return `<div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>${h()}<div class="line"><span>${one}</span><span aria-hidden="true">${one}</span></div><div class="line rev" aria-hidden="true"><span>${one}</span><span>${one}</span></div>`;
@@ -167,8 +187,8 @@ export function body(s: Section, v: string, c: Ctx, its: Item[]): string {
       return '<i aria-hidden="true"></i>';
     case 'stats': return `${h()}<div class="set">${its.map((it, i) => `<div class="fig"><b data-count${ed(c, `items.${i}.title`)}>${esc(it.title)}</b><span${ed(c, `items.${i}.text`)}>${esc(it.text)}</span></div>`).join('')}</div>`;
     case 'quotes': {
-      const one = (it: Item, i: number) => `<blockquote><p${ed(c, `items.${i}.text`)}>${esc(it.text)}</p><footer>${imageUrl(it.image) ? pic(it.image, it.title) : `<i aria-hidden="true">${esc(it.title.slice(0, 1))}</i>`}<span><b${ed(c, `items.${i}.title`)}>${esc(it.title)}</b><small${ed(c, `items.${i}.meta`)}>${esc(it.meta)}</small></span></footer></blockquote>`;
-      if (v === 'cards') return `${h()}<div class="railwrap"><div class="rail">${its.map(one).join('')}</div>${railNav}</div>`;
+      const one = (it: Item, i: number) => `<blockquote><p${ed(c, `items.${i}.text`)}>${esc(it.text)}</p><footer>${imageUrl(it.image) ? pic(it.image, it.title) : ''}<span><b${ed(c, `items.${i}.title`)}>${esc(it.title)}</b><small${ed(c, `items.${i}.meta`)}>${esc(it.meta)}</small></span></footer></blockquote>`;
+      if (v === 'cards') return `${h()}<div class="set">${its.map(one).join('')}</div>`;
       const i = its.length ? (c.ui[s.id]?.slide ?? 0) % its.length : 0;
       return `${h()}${its[i] ? one(its[i], i) : ''}${its.length > 1 ? `<div class="ctl"><button type="button" class="ico" data-act="slide" data-dir="-1" aria-label="Previous">${icon('prev')}</button><button type="button" class="ico" data-act="slide" data-dir="1" aria-label="Next">${icon('next')}</button></div>` : ''}`;
     }

@@ -55,7 +55,7 @@ export function SectionPanel({design, update, selected, onSelect, onAdd}: Props)
         <Selector
           label="Style"
           description="Your words and images stay when you switch."
-          options={def.styles.map(s => ({value: s.id, label: s.label, description: `From ${s.family}`}))}
+          options={def.styles.filter(s => !s.old || s.id === section.variant).map(s => ({value: s.id, label: s.label, description: `From ${s.family}`}))}
           value={section.variant}
           onChange={v => patch(section.id, s => ({...s, variant: v}))}
         />

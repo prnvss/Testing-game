@@ -267,6 +267,7 @@ export class Motion {
       const r = el.getBoundingClientRect();
       if (el.classList.contains('header') || r.bottom <= y || r.top > y) continue;
       if (el.classList.contains('media-grow')) return Number(el.querySelector<HTMLElement>('.pin')?.style.getPropertyValue('--p')) > 0.55;
+      if (el.classList.contains('hero-dive')) return Number(el.querySelector<HTMLElement>('.pin')?.style.getPropertyValue('--p')) > 0.16;
       if (el.matches(PICTURE)) return true;
       const [red, green, blue, alpha = 1] = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? ['255', '255', '255']).map(Number);
       return alpha > 0.5 ? red * 0.3 + green * 0.59 + blue * 0.11 < 110 : getComputedStyle(this.scroller).getPropertyValue('--bg').trim() < '#8';
