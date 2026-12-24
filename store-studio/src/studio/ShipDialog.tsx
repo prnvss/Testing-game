@@ -46,9 +46,10 @@ export function ShipDialog({isOpen, onOpenChange, onSave, design}: Props) {
           <Heading level={4}>WordPress theme</Heading>
           <List listStyle="disc">
             <ListItem label="Your design as an installable theme" />
-            <ListItem label="The same editor inside your WordPress admin" />
+            <ListItem label="The same editor inside your WordPress admin, with Elementor blocks if you prefer it" />
             <ListItem label="Your products, ready to load into WooCommerce" />
-            <ListItem label="A step-by-step setup guide, from upload to first sale" />
+            <ListItem label="Booking, order and sign-up emails" />
+            <ListItem label="A full setup guide with pictures, from upload to Google" />
           </List>
           {!wp || wp.freeTheme ? (
             <VStack gap={3}>

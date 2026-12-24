@@ -21,7 +21,7 @@ To start charging: **Store Studio → Charge for the theme download**, set the p
 
 ## What a buyer gets
 
-A zip with `START-HERE.html` (a step-by-step guide) and an installable theme. The theme has the same editor under **Appearance → Store design**, and **Appearance → Store setup**, which loads the products into WooCommerce with one click.
+A zip with `START-HERE.html` (a full illustrated guide, pictures in `guide/`) and an installable theme. The theme has the same editor under **Appearance → Store design**, and **Appearance → Store setup**, which loads the products into WooCommerce with one click. With Elementor active, one more click turns the home page into an Elementor page where every block is a widget. Bookings, email sign-ups and their emails live under **Bookings**.
 
 ## WooCommerce
 
@@ -39,7 +39,8 @@ npm run studio:dev
 
 - `src/storefront/` draws a store from a design. The editor, published pages and sold themes all use it.
 - `src/studio/` is the editor. `src/templates.ts` has the ready-made stores.
-- `plugin/store-studio/` is the plugin. `inc/core.php` is also copied into each theme; `theme/` and `guide.html` are what buyers receive.
+- `plugin/store-studio/` is the plugin. `inc/core.php` and `inc/forms.php` (bookings, sign-ups, emails) are also copied into each theme; `theme/`, `guide.html` and `guide/` are what buyers receive. The build writes `app/schema.json`, which gives the Elementor widgets (`theme/inc/elementor.php`) every block and its settings. A new block type also needs a line in `theme/inc/elementor-widgets.php`.
+- `scripts/previews.mjs` redraws the pictures in the template gallery and block library.
 
 ## Image credits
 

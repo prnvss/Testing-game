@@ -6,6 +6,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// First, because PHP declares the class below before it reads any line, so the check always stops here.
+require_once __DIR__ . '/forms.php';
+
 if ( class_exists( 'Store_Studio_Core' ) ) {
 	return;
 }
@@ -22,8 +25,8 @@ class Store_Studio_Core {
 		$this->dir = $dir;
 		$this->url = $url;
 		add_action( 'rest_api_init', array( $this, 'routes' ) );
-		add_action( 'init', array( $this, 'signups' ) );
 		add_action( 'woocommerce_thankyou', array( $this, 'empty_bag' ) );
+		Store_Studio_Forms::start();
 	}
 
 	public static function has_woo() {
@@ -53,6 +56,9 @@ class Store_Studio_Core {
 				'buyUrl'          => '',
 				'checkoutUrl'     => $woo ? wc_get_checkout_url() : '',
 				'adminUrl'        => '',
+				'app'             => $this->url,
+				'homeUrl'         => home_url( '/' ),
+				'shopUrl'         => '',
 				'currency'        => $woo ? get_woocommerce_currency() : 'AUD',
 			),
 			$extra
@@ -86,17 +92,161 @@ class Store_Studio_Core {
 		exit;
 	}
 
-	/** Sends a live storefront. */
-	public function send_store( $design, $id, $canonical ) {
-		$design = $this->refresh( $design );
-		$name   = isset( $design['name'] ) ? $design['name'] : get_bloginfo( 'name' );
-		$names  = array();
-		foreach ( $design['products'] as $p ) {
-			$names[] = isset( $p['name'] ) ? $p['name'] : '';
+	/** The script and style tags of a built page, with full addresses. */
+	public function assets( $page ) {
+		$html = is_readable( $this->dir . $page . '.html' ) ? file_get_contents( $this->dir . $page . '.html' ) : '';
+		preg_match_all( '#<script[^>]*type="module"[^>]*src="\./([^"]+)"|<link[^>]*rel="(modulepreload|stylesheet)"[^>]*href="\./([^"]+)"#', $html, $m, PREG_SET_ORDER );
+		$out = array( 'script' => '', 'styles' => array(), 'preload' => array() );
+		foreach ( $m as $x ) {
+			if ( empty( $x[2] ) ) {
+				$out['script'] = $this->url . $x[1];
+			} else {
+				$out[ 'stylesheet' === $x[2] ? 'styles' : 'preload' ][] = $this->url . $x[3];
+			}
 		}
-		$head  = '<link rel="canonical" href="' . esc_url( $canonical ) . '">';
-		$head .= '<meta name="description" content="' . esc_attr( $name . ': ' . implode( ', ', array_slice( array_filter( $names ), 0, 8 ) ) ) . '">';
-		$this->send( 'store', $this->config( array( 'design' => $design, 'designId' => $id ) ), $head );
+		return $out;
+	}
+
+	/** Names, headings and links for search engines and for visitors without scripts. */
+	private static function plain_page( $design ) {
+		$h    = '<h1>' . esc_html( $design['name'] ) . '</h1>';
+		$text = function ( $p ) {
+			$out = '';
+			foreach ( array( 'title' => 'h2', 'text' => 'p', 'note' => 'p' ) as $k => $tag ) {
+				if ( ! empty( $p[ $k ] ) && is_string( $p[ $k ] ) ) {
+					$out .= "<$tag>" . esc_html( $p[ $k ] ) . "</$tag>";
+				}
+			}
+			return $out;
+		};
+		foreach ( $design['sections'] as $s ) {
+			if ( ! empty( $s['hidden'] ) || empty( $s['props'] ) || 'header' === $s['type'] ) {
+				continue;
+			}
+			$h .= $text( $s['props'] );
+			foreach ( array( 'items', 'steps' ) as $k ) {
+				foreach ( isset( $s['props'][ $k ] ) && is_array( $s['props'][ $k ] ) ? $s['props'][ $k ] : array() as $item ) {
+					$h .= is_array( $item ) ? str_replace( array( '<h2>', '</h2>' ), array( '<h3>', '</h3>' ), $text( $item ) ) : '';
+				}
+			}
+		}
+		$h .= '<ul>';
+		foreach ( $design['products'] as $p ) {
+			$label = esc_html( $p['name'] ) . ( empty( $p['tagline'] ) ? '' : ': ' . esc_html( $p['tagline'] ) );
+			$h    .= '<li>' . ( empty( $p['url'] ) ? $label : '<a href="' . esc_url( $p['url'] ) . '">' . $label . '</a>' ) . '</li>';
+		}
+		return $h . '</ul>';
+	}
+
+	public static function has_seo_plugin() {
+		return defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' ) || defined( 'AIOSEO_VERSION' ) || defined( 'SEOPRESS_VERSION' ) || defined( 'THE_SEO_FRAMEWORK_VERSION' );
+	}
+
+	public static function seo( $design ) {
+		$seo   = isset( $design['seo'] ) && is_array( $design['seo'] ) ? $design['seo'] : array();
+		$names = array_slice( array_filter( wp_list_pluck( $design['products'], 'name' ) ), 0, 6 );
+		$text  = function ( $k ) use ( $seo ) {
+			return isset( $seo[ $k ] ) && is_string( $seo[ $k ] ) ? trim( sanitize_text_field( $seo[ $k ] ) ) : '';
+		};
+		$desc  = $text( 'description' );
+		return array(
+			'title'       => '' !== $text( 'title' ) ? $text( 'title' ) : $design['name'],
+			'description' => '' !== $desc ? $desc : $design['name'] . ( $names ? ': ' . implode( ', ', $names ) : '' ),
+			'image'       => $text( 'image' ),
+			'verify'      => preg_match( '/^[A-Za-z0-9_\-=]{10,100}$/', $text( 'verify' ) ) ? $text( 'verify' ) : '',
+			'analytics'   => preg_match( '/^G-[A-Z0-9]{4,20}$/', $text( 'analytics' ) ) ? $text( 'analytics' ) : '',
+		);
+	}
+
+	/** A picture reference as a full address, or ''. */
+	public function image_url( $ref ) {
+		if ( preg_match( '/^media:([a-z0-9-]+)$/', (string) $ref, $m ) ) {
+			return is_readable( $this->dir . 'media/' . $m[1] . '.webp' ) ? $this->url . 'media/' . $m[1] . '.webp' : '';
+		}
+		return 0 === strpos( (string) $ref, 'http' ) ? $ref : '';
+	}
+
+	/** Search and sharing tags for a store's front page. */
+	public function seo_tags( $design, $canonical ) {
+		$seo   = self::seo( $design );
+		$image = $this->image_url( $seo['image'] );
+		foreach ( $image ? array() : $design['sections'] as $s ) {
+			$image = $image ? $image : $this->image_url( isset( $s['props']['image'] ) ? $s['props']['image'] : '' );
+		}
+		$tags = array(
+			'name="description"'         => $seo['description'],
+			'property="og:type"'         => 'website',
+			'property="og:site_name"'    => $design['name'],
+			'property="og:title"'        => $seo['title'],
+			'property="og:description"'  => $seo['description'],
+			'property="og:url"'          => $canonical,
+			'property="og:image"'        => $image,
+			'name="twitter:card"'        => $image ? 'summary_large_image' : 'summary',
+		);
+		$out  = '<link rel="canonical" href="' . esc_url( $canonical ) . '">';
+		foreach ( $tags as $k => $v ) {
+			$out .= '' !== $v ? '<meta ' . $k . ' content="' . esc_attr( $v ) . '">' : '';
+		}
+		$data = array(
+			'@context' => 'https://schema.org',
+			'@graph'   => array(
+				array( '@type' => 'WebSite', '@id' => $canonical . '#website', 'url' => $canonical, 'name' => $design['name'], 'publisher' => array( '@id' => $canonical . '#org' ) ),
+				array_filter( array( '@type' => 'Organization', '@id' => $canonical . '#org', 'name' => $design['name'], 'url' => $canonical, 'logo' => get_site_icon_url() ) ),
+			),
+		);
+		return $out . '<script type="application/ld+json">' . wp_json_encode( $data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . '</script>';
+	}
+
+	/**
+	 * Sends a live storefront.
+	 *
+	 * @param bool $hooks Let the site's other plugins add to the page. On for the site's own home page.
+	 */
+	public function send_store( $design, $id, $canonical, $hooks = false, $extra = array() ) {
+		$design = $this->refresh( $design );
+		$seo    = self::seo( $design );
+		$own    = ! $hooks || ! self::has_seo_plugin();
+		$assets = $this->assets( 'store' );
+		$config = $this->config( array_merge( array( 'design' => $design, 'designId' => $id ), $extra ) );
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=utf-8' );
+		if ( $hooks ) {
+			show_admin_bar( false );
+			if ( $own ) {
+				add_filter(
+					'pre_get_document_title',
+					function () use ( $seo ) {
+						return $seo['title'];
+					}
+				);
+			}
+		}
+		// phpcs:disable WordPress.Security.EscapeOutput
+		echo '<!doctype html><html ' . get_language_attributes() . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
+		echo '<script>document.documentElement.className+=" js";window.StoreStudio=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>';
+		foreach ( $assets['preload'] as $url ) {
+			echo '<link rel="modulepreload" crossorigin href="' . esc_url( $url ) . '">';
+		}
+		foreach ( $assets['styles'] as $url ) {
+			echo '<link rel="stylesheet" href="' . esc_url( $url ) . '">';
+		}
+		echo $own ? $this->seo_tags( $design, $canonical ) : '';
+		if ( $hooks ) {
+			wp_head();
+		} else {
+			echo '<title>' . esc_html( $seo['title'] ) . '</title>';
+		}
+		echo '<style>html,body{margin:0;height:100%}#store{height:100vh;height:100dvh}.js #store>*{display:none}</style>';
+		echo '<script type="module" crossorigin src="' . esc_url( $assets['script'] ) . '"></script></head><body><div id="store">' . self::plain_page( $design ) . '</div>';
+		if ( $hooks ) {
+			wp_footer();
+		}
+		echo '</body></html>';
+		// phpcs:enable
+		exit;
 	}
 
 	/* ------------------------------------------------------------- designs */
@@ -114,7 +264,7 @@ class Store_Studio_Core {
 		if ( count( $raw['sections'] ) > 80 || count( $raw['products'] ) > 500 ) {
 			return new WP_Error( 'too_many', __( 'That design has too many sections or products.', 'store-studio' ), array( 'status' => 400 ) );
 		}
-		$keep   = array( 'v', 'name', 'template', 'currency', 'look', 'sections', 'products' );
+		$keep   = array( 'v', 'name', 'template', 'currency', 'look', 'sections', 'products', 'motion', 'seo' );
 		$design = self::plain( array_intersect_key( $raw, array_flip( $keep ) ), 0 );
 		$design['name']     = mb_substr( sanitize_text_field( isset( $design['name'] ) ? $design['name'] : '' ), 0, 80 );
 		$design['sections'] = array_values( $design['sections'] );
@@ -160,7 +310,7 @@ class Store_Studio_Core {
 				$design['products'][ $i ]['soldOut'] = true;
 				continue;
 			}
-			foreach ( array( 'price', 'compareAt', 'soldOut', 'options', 'variations' ) as $key ) {
+			foreach ( array( 'price', 'compareAt', 'soldOut', 'options', 'variations', 'url' ) as $key ) {
 				$design['products'][ $i ][ $key ] = $this->from_woo( $live )[ $key ];
 			}
 		}
@@ -201,15 +351,6 @@ class Store_Studio_Core {
 				'permission_callback' => function () {
 					return current_user_can( 'upload_files' );
 				},
-			)
-		);
-		register_rest_route(
-			'store-studio/v1',
-			'/subscribe',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( $this, 'post_subscribe' ),
-				'permission_callback' => '__return_true',
 			)
 		);
 	}
@@ -262,6 +403,7 @@ class Store_Studio_Core {
 		$image   = $p->get_image_id() ? wp_get_attachment_image_url( $p->get_image_id(), 'large' ) : '';
 		return array(
 			'wooId'       => $p->get_id(),
+			'url'         => $p->get_permalink(),
 			'name'        => $p->get_name(),
 			'tagline'     => self::text( $p->get_short_description() ),
 			'description' => self::text( $p->get_description() ),
@@ -508,43 +650,6 @@ class Store_Studio_Core {
 		}
 		update_post_meta( $id, '_store_studio_src', $hash );
 		return $id;
-	}
-
-	/* ------------------------------------------------------------ sign-ups */
-
-	public function signups() {
-		if ( post_type_exists( 'ss_signup' ) ) {
-			return;
-		}
-		register_post_type(
-			'ss_signup',
-			array(
-				'labels'              => array( 'name' => __( 'Email sign-ups', 'store-studio' ), 'singular_name' => __( 'Email sign-up', 'store-studio' ), 'menu_name' => __( 'Email sign-ups', 'store-studio' ) ),
-				'public'              => false,
-				'exclude_from_search' => true,
-				'show_ui'             => true,
-				'show_in_menu'        => 'users.php',
-				'supports'            => array( 'title' ),
-				'capability_type'     => 'page',
-				'capabilities'        => array( 'create_posts' => 'do_not_allow' ),
-				'map_meta_cap'        => true,
-			)
-		);
-	}
-
-	public function post_subscribe( $req ) {
-		$email = sanitize_email( (string) $req->get_param( 'email' ) );
-		if ( ! is_email( $email ) ) {
-			return new WP_Error( 'email', __( 'Please check that email address.', 'store-studio' ), array( 'status' => 400 ) );
-		}
-		if ( ! self::within_limit( 'signup', 10 ) ) {
-			return new WP_Error( 'slow_down', __( 'Too many sign-ups from here. Try again later.', 'store-studio' ), array( 'status' => 429 ) );
-		}
-		$known = get_posts( array( 'post_type' => 'ss_signup', 'title' => $email, 'post_status' => 'private', 'fields' => 'ids', 'numberposts' => 1 ) );
-		if ( ! $known ) {
-			wp_insert_post( array( 'post_type' => 'ss_signup', 'post_title' => $email, 'post_status' => 'private' ) );
-		}
-		return rest_ensure_response( array( 'ok' => true ) );
 	}
 
 	/** The storefront keeps its bag in the browser, so clear it once an order is placed. */

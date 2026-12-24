@@ -7,6 +7,8 @@ import type {Design} from '../model';
  */
 interface PackFiles {
   guide: string;
+  /** Pictures for the guide, by path inside its folder. */
+  pictures: string[];
   /** Theme files as text, by path inside the theme. */
   text: Record<string, string>;
   /** Files copied into the theme's app folder, by path beside this page. */
@@ -58,7 +60,9 @@ export async function buildPack(source: Design): Promise<{filename: string; data
 
   const html = (s: string) => s.replace(/&/g, '&amp;').replace(/'/g, '&#039;');
   const guide = files.guide.replaceAll('{{NAME}}', () => html(name)).replaceAll('{{ZIP}}', `${slug}.zip`);
-  const outer = zipSync({[`${slug}-pack/START-HERE.html`]: strToU8(guide), [`${slug}-pack/${slug}.zip`]: [zipSync(theme), {level: 0}]});
+  const pictures: Zippable = {};
+  await Promise.all(files.pictures.map(async path => {pictures[`${slug}-pack/guide/${path}`] = [new Uint8Array(await (await get(`./pack/guide/${path}`)).arrayBuffer()), {level: 0}];}));
+  const outer = zipSync({[`${slug}-pack/START-HERE.html`]: strToU8(guide), ...pictures, [`${slug}-pack/${slug}.zip`]: [zipSync(theme), {level: 0}]});
   return {filename: `${slug}-pack.zip`, data: new Blob([outer as BlobPart], {type: 'application/zip'})};
 }
 

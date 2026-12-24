@@ -5,100 +5,447 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Set up {{NAME}}</title>
 <style>
-	:root { --ink: #1a1a18; --quiet: #63625c; --line: #dcdad2; --mark: #ffe9a8; }
+	:root { --ink: #1a1a18; --quiet: #63625c; --line: #dcdad2; --mark: #ffe9a8; --pin: #c2255c; }
 	* { box-sizing: border-box; }
+	html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
 	body { margin: 0; background: #fff; color: var(--ink); font: 18px/1.6 Georgia, 'Times New Roman', serif; }
-	main { max-width: 44rem; margin: 0 auto; padding: 4rem 1.25rem 6rem; }
-	h1, h2 { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
-	h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 0 0 1rem; }
-	h2 { font-size: 1.6rem; margin: 3.5rem 0 .75rem; padding-top: 1.5rem; border-top: 2px solid var(--ink); }
-	li { margin: .5rem 0; padding-left: .25rem; }
-	b { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: .94em; }
-	code { background: var(--mark); padding: .1em .35em; font-size: .9em; }
-	.lead { font-size: 1.2rem; color: var(--quiet); }
-	.note { border: 1px solid var(--line); padding: 1rem 1.25rem; }
+	.page { display: grid; grid-template-columns: 17rem minmax(0, 46rem); gap: 4rem; max-width: 72rem; margin: auto; padding: 0 1.5rem 6rem; }
+	nav { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 2.5rem 0; font: 15px/1.35 'Helvetica Neue', Arial, sans-serif; }
+	nav a { display: block; padding: .4rem .6rem; text-decoration: none; border-radius: 6px; }
+	nav a:hover, nav a.on { background: var(--mark); }
+	nav a[hidden] { display: none; }
+	nav input { width: 100%; font: inherit; padding: .6rem; margin-bottom: 1rem; border: 1px solid #8d8b82; border-radius: 6px; }
+	h1, h2, h3, h4, b, th, dt, .check { font-family: 'Helvetica Neue', Arial, sans-serif; }
+	h1, h2, h3 { line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
+	h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 4rem 0 1rem; }
+	h2 { font-size: 1.9rem; margin: 4rem 0 1rem; padding-top: 1.5rem; border-top: 2px solid var(--ink); }
+	h3 { font-size: 1.3rem; margin: 2.5rem 0 .6rem; }
+	h4 { margin: 1.75rem 0 .25rem; }
+	b { font-size: .94em; }
+	li { margin: .4rem 0; padding-left: .25rem; }
+	code { background: var(--mark); padding: .1em .35em; font-size: .88em; overflow-wrap: anywhere; }
 	a { color: inherit; }
-	@media print { main { padding: 0; } h2 { break-after: avoid; } }
+	.lead { font-size: 1.2rem; color: var(--quiet); margin: 0; }
+	.note { border: 1px solid var(--line); background: #faf9f5; padding: 1rem 1.25rem; }
+	figure { margin: 2rem 0; }
+	figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; cursor: zoom-in; }
+	figure.small { max-width: 28rem; }
+	figure.big { position: fixed; inset: 0; z-index: 9; margin: 0; max-width: none; background: #fff; overflow: auto; padding: 1rem; }
+	figure.big img { width: auto; max-width: 100%; margin: auto; cursor: zoom-out; }
+	.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.5rem; }
+	figcaption { margin-top: .75rem; font: 16px/1.5 'Helvetica Neue', Arial, sans-serif; }
+	figcaption ol { list-style: none; counter-reset: n; padding: 0; margin: .5rem 0 0; }
+	figcaption li { counter-increment: n; position: relative; padding-left: 2.1rem; margin: .35rem 0; }
+	figcaption li::before { content: counter(n); position: absolute; left: 0; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--pin); color: #fff; font-weight: 700; font-size: .8rem; line-height: 1.5rem; text-align: center; }
+	table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font: 15.5px/1.45 'Helvetica Neue', Arial, sans-serif; }
+	th, td { text-align: left; vertical-align: top; padding: .6rem .75rem .6rem 0; border-bottom: 1px solid var(--line); }
+	.set td:first-child { width: 30%; font-weight: 600; }
+	.set td:last-child { width: 24%; }
+	dt { font-weight: 700; margin-top: 1.5rem; }
+	dd { margin: .25rem 0 0; }
+	@media (max-width: 860px) { .page { display: block; } nav { position: static; height: auto; padding: 1.5rem 0 0; } nav div { columns: 2; } h1 { margin-top: 2rem; } }
+	@media (max-width: 520px) { nav div { columns: 1; } table, tbody, tr, td { display: block; } th { display: none; } td { border: 0; padding: .1rem 0; } tr { border-bottom: 1px solid var(--line); padding: .6rem 0; } .set td:first-child, .set td:last-child { width: auto; } td:first-child { font-weight: 600; } }
+	@media print { nav { display: none; } .page { display: block; } figure, tr { break-inside: avoid; } h2, h3 { break-after: avoid; } }
+	@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
+<div class="page">
+<nav aria-label="Chapters">
+<input type="search" id="find" placeholder="Find, for example refund" aria-label="Find a chapter by word">
+<div>
+<a href="#start">Start here</a>
+<a href="#install">1. Install your theme</a>
+<a href="#woo">2. Install WooCommerce</a>
+<a href="#products">3. Add your products</a>
+<a href="#payments">4. Take payments</a>
+<a href="#delivery">5. Delivery</a>
+<a href="#tax">6. Tax</a>
+<a href="#open">7. Test, then open</a>
+<a href="#design">8. Change your design</a>
+<a href="#elementor">8b. Edit with Elementor (optional)</a>
+<a href="#settings">9. Every WooCommerce setting</a>
+<a href="#orders">10. Orders and their emails</a>
+<a href="#email">11. Make emails arrive</a>
+<a href="#bookings">12. Bookings</a>
+<a href="#lists">13. Email lists</a>
+<a href="#seo">14. SEO and Google</a>
+<a href="#legal">15. Legal pages and privacy</a>
+<a href="#care">16. Speed, safety and upkeep</a>
+<a href="#help">17. If something goes wrong</a>
+</div>
+</nav>
 <main>
 <h1>Set up {{NAME}}</h1>
-<p class="lead">From this folder to your first sale. Follow the steps in order. No code needed.</p>
+<p class="lead">From this folder to your first sale, and to being found on Google. No code needed.</p>
+<section id="start">
+<h2>Start here</h2>
+<p>This guide goes from the zip in your hands to a store that takes orders and shows up on Google. Do chapters 1 to 7 in order. Use the rest when you need it.</p>
+<table><tr><th>In this folder</th><th>What to do with it</th></tr>
+<tr><td><code>{{ZIP}}</code></td><td>Your theme. Upload this to WordPress. Do not unzip it.</td></tr>
+<tr><td><code>START-HERE.html</code></td><td>This guide. Keep it next to the <code>guide</code> folder, which holds its pictures.</td></tr></table>
+<h3>What you need</h3>
+<ul><li>A WordPress site that lets you upload themes. Any normal web host works. On WordPress.com you need a plan that allows custom themes and plugins.</li>
+<li>An <b>Administrator</b> login.</li>
+<li>WordPress 6.4 or newer and PHP 7.4 or newer. The current WooCommerce and Elementor may ask for something newer, and will say so. Your host can update both.</li>
+<li>A web address that starts with <code>https://</code>. Card payments need it. Most hosts switch it on for free.</li></ul>
+<p class="note"><b>Already have a live site?</b> Make a backup first, or try this on a staging copy. A new theme changes how the whole site looks.</p>
+<p>The screenshots come from WordPress 6.7, WooCommerce 10.3 and Elementor 3.35. Newer versions may move things a little. Google's screens are drawings, marked as such, because their layout changes often.</p>
+</section>
 
-<h2>Before you start</h2>
-<ul>
-	<li>You need a WordPress site that lets you upload themes. Any normal web host works. On WordPress.com you need a plan that allows custom themes and plugins.</li>
-	<li>You need to be able to sign in as an <b>Administrator</b>.</li>
-	<li>WordPress 6.4 or newer and PHP 7.4 or newer. Your host can update both. The current WooCommerce may ask for something newer still, and will tell you if so.</li>
-	<li>Already have a live site? Make a backup first. A new theme changes how the whole site looks.</li>
-</ul>
+<section id="install">
+<h2>1. Install your theme</h2>
+<figure><img src="guide/login.webp" width="1480" height="668" loading="lazy" alt="Your login page is your web address followed by /wp-admin. Marked: Your username or email; Your password; Log In"><figcaption>Your login page is your web address followed by <code>/wp-admin</code>.<ol><li>Your username or email</li><li>Your password</li><li>Log In</li></ol></figcaption></figure>
+<figure><img src="guide/themes-add.webp" width="1480" height="668" loading="lazy" alt="Find the theme screen. Marked: Go to Appearance, then Themes; Select Add New Theme"><figcaption>Find the theme screen.<ol><li>Go to <b>Appearance</b>, then <b>Themes</b></li><li>Select <b>Add New Theme</b></li></ol></figcaption></figure>
+<figure><img src="guide/themes-upload.webp" width="1480" height="561" loading="lazy" alt="Upload the file. Marked: Select Upload Theme; Choose {{ZIP}} from this folder; Select Install Now, then Activate on the next screen"><figcaption>Upload the file.<ol><li>Select <b>Upload Theme</b></li><li>Choose <code>{{ZIP}}</code> from this folder</li><li>Select <b>Install Now</b>, then <b>Activate</b> on the next screen</li></ol></figcaption></figure>
+<figure><img src="guide/setup.webp" width="1480" height="979" loading="lazy" alt="Store setup opens by itself. It ticks off each step as you finish it. Marked: Come back any time under Appearance, Store setup; WooCommerce, covered in chapter 2; Your products, covered in chapter 3"><figcaption>Store setup opens by itself. It ticks off each step as you finish it.<ol><li>Come back any time under <b>Appearance</b>, <b>Store setup</b></li><li>WooCommerce, covered in chapter 2</li><li>Your products, covered in chapter 3</li></ol></figcaption></figure>
+<p>Visit your site now. Your home page already shows your design. Checkout is a demo until you finish chapter 3.</p>
+<h3>Three WordPress settings to check now</h3>
+<figure><img src="guide/wp-general.webp" width="1480" height="907" loading="lazy" alt="Settings, then General. Marked: Open Settings; Your store's name. Emails and Google use it; A short line about what you sell, or leave it empty; This should start with https://; Where WordPress writes to you. Use an inbox you read"><figcaption><b>Settings</b>, then <b>General</b>.<ol><li>Open <b>Settings</b></li><li>Your store's name. Emails and Google use it</li><li>A short line about what you sell, or leave it empty</li><li>This should start with <code>https://</code></li><li>Where WordPress writes to you. Use an inbox you read</li></ol></figcaption></figure>
+<p>On the same screen, set your <b>Timezone</b>. Bookings, sales and coupons use it. Add a <b>Site Icon</b> too: it is the small picture in browser tabs and Google results.</p>
+<figure><img src="guide/wp-permalinks.webp" width="1480" height="1074" loading="lazy" alt="Settings, then Permalinks. Marked: Choose Post name, then save. Addresses become readable, which people and Google prefer"><figcaption><b>Settings</b>, then <b>Permalinks</b>.<ol><li>Choose <b>Post name</b>, then save. Addresses become readable, which people and Google prefer</li></ol></figcaption></figure>
+</section>
 
-<h2>Step 1: Install your theme</h2>
-<ol>
-	<li>Sign in to WordPress. The address is usually your site followed by <code>/wp-admin</code>.</li>
-	<li>Go to <b>Appearance &rarr; Themes</b>, then <b>Add New Theme</b>, then <b>Upload Theme</b>.</li>
-	<li>Choose <code>{{ZIP}}</code>. It is in the same folder as this guide. Do not unzip it.</li>
-	<li>Select <b>Install Now</b>, then <b>Activate</b>.</li>
-	<li>The <b>Store setup</b> screen opens. It tracks the remaining steps. You can return to it under <b>Appearance &rarr; Store setup</b>.</li>
-</ol>
-<p class="note">Visit your site now. The home page already shows your design. Checkout is a demo until you finish step 3.</p>
+<section id="woo">
+<h2>2. Install WooCommerce</h2>
+<p>WooCommerce is a free plugin that runs your products, checkout, orders and order emails.</p>
+<figure><img src="guide/plugins-add.webp" width="1480" height="621" loading="lazy" alt="Go to Plugins. Marked: Select Add New Plugin, search for WooCommerce, then Install Now and Activate"><figcaption>Go to <b>Plugins</b>.<ol><li>Select <b>Add New Plugin</b>, search for <b>WooCommerce</b>, then <b>Install Now</b> and <b>Activate</b></li></ol></figcaption></figure>
+<p>WooCommerce asks a few questions about your business. Answer or skip them. Every answer can be changed later, and chapter 9 explains every setting.</p>
+<figure><img src="guide/wc-general.webp" width="1480" height="1074" loading="lazy" alt="WooCommerce, Settings, General. Fill this in first. Marked: The General tab; Your business address; Your country and state. Tax and delivery start from here; Where customers can buy from; Where you deliver"><figcaption><b>WooCommerce</b>, <b>Settings</b>, <b>General</b>. Fill this in first.<ol><li>The <b>General</b> tab</li><li>Your business address</li><li>Your country and state. Tax and delivery start from here</li><li>Where customers can buy from</li><li>Where you deliver</li></ol></figcaption></figure>
+<figure><img src="guide/wc-general2.webp" width="1480" height="1074" loading="lazy" alt="Further down the same page. Marked: Tick this only if you charge tax; Leave on to use discount codes; The currency you sell in; Set to 0 to show whole prices; Save before you leave the page"><figcaption>Further down the same page.<ol><li>Tick this only if you charge tax</li><li>Leave on to use discount codes</li><li>The currency you sell in</li><li>Set to 0 to show whole prices</li><li>Save before you leave the page</li></ol></figcaption></figure>
+</section>
 
-<h2>Step 2: Install WooCommerce</h2>
-<ol>
-	<li>Go to <b>Plugins &rarr; Add New Plugin</b> and search for <b>WooCommerce</b>. It is free.</li>
-	<li>Select <b>Install Now</b>, then <b>Activate</b>.</li>
-	<li>WooCommerce asks a few questions about your business. Answer them or skip. You can change everything later.</li>
-	<li>Go to <b>WooCommerce &rarr; Settings &rarr; General</b>. Set your address and currency, then save.</li>
-</ol>
+<section id="products">
+<h2>3. Add your products</h2>
+<h3>Load the products from your design</h3>
+<p>Go to <b>Appearance</b>, <b>Store setup</b> and select <b>Add products to WooCommerce</b>. It takes about a minute. Names, prices, photos, categories and options come across.</p>
+<p class="note">Sample products are placeholders. Replace their names, photos and prices with your own before you open.</p>
+<figure><img src="guide/product-list.webp" width="1480" height="907" loading="lazy" alt="Your products live under Products. Marked: Open Products; Add another one; Select a name to change it"><figcaption>Your products live under <b>Products</b>.<ol><li>Open <b>Products</b></li><li>Add another one</li><li>Select a name to change it</li></ol></figcaption></figure>
+<h3>Add or change a product</h3>
+<figure><img src="guide/product-add.webp" width="1480" height="1265" loading="lazy" alt="One product, start to finish. Marked: The name; The normal price; The sale price, if there is one. The normal price is then shown crossed out; Its category. Your store's menus and filters use these; The main photo. Square or tall photos at least 1200 pixels wide look best; Publish puts it on sale"><figcaption>One product, start to finish.<ol><li>The name</li><li>The normal price</li><li>The sale price, if there is one. The normal price is then shown crossed out</li><li>Its category. Your store's menus and filters use these</li><li>The main photo. Square or tall photos at least 1200 pixels wide look best</li><li><b>Publish</b> puts it on sale</li></ol></figcaption></figure>
+<p>The boxes on the left of <b>Product data</b> hold the rest:</p>
+<table><tr><th>Box</th><th>Use it for</th></tr>
+<tr><td>Inventory</td><td>SKU (your own code for it), stock count, and whether people can order when it runs out.</td></tr>
+<tr><td>Shipping</td><td>Weight, size and shipping class, if delivery prices depend on them.</td></tr>
+<tr><td>Linked products</td><td>Suggestions to show beside it.</td></tr>
+<tr><td>Attributes</td><td>Facts and choices such as size or colour.</td></tr>
+<tr><td>Variations</td><td>Appears for a <b>Variable product</b>. Each choice gets its own price and stock.</td></tr>
+<tr><td>Advanced</td><td>A note to the buyer, and turning reviews on or off for this product.</td></tr></table>
+<h4>Sizes and colours</h4>
+<ol><li>Change <b>Simple product</b> to <b>Variable product</b>.</li><li>Under <b>Attributes</b>, add one such as <i>Size</i>. Type its values with <code>|</code> between them, for example <code>S | M | L</code>. Tick <b>Used for variations</b> and save.</li><li>Under <b>Variations</b>, generate them, then give each a price. A variation without a price cannot be bought.</li></ol>
+<h4>Services, vouchers and downloads</h4>
+<p>Tick <b>Virtual</b> for anything you do not post, such as an appointment. Checkout then skips delivery. Tick <b>Downloadable</b> to attach a file the buyer gets after paying.</p>
+<h3>Show a WooCommerce product in your design</h3>
+<figure><img src="guide/ed-products.webp" width="1480" height="1012" loading="lazy" alt="Appearance, Store design, Products. Marked: Make a new product here. Save to WooCommerce puts it on sale; Added it in WooCommerce instead? Bring it in here, then select Save at the top"><figcaption><b>Appearance</b>, <b>Store design</b>, <b>Products</b>.<ol><li>Make a new product here. <b>Save to WooCommerce</b> puts it on sale</li><li>Added it in WooCommerce instead? Bring it in here, then select <b>Save</b> at the top</li></ol></figcaption></figure>
+<p>After that, your store always shows the price and stock from WooCommerce.</p>
+<h3>Import many products at once</h3>
+<p>Go to <b>Products</b> and select <b>Import</b>. It takes a spreadsheet saved as CSV. Select <b>Export</b> first to get a file with the right columns, change it, then import it again.</p>
+<h3>Coupons</h3>
+<figure><img src="guide/coupon.webp" width="1480" height="907" loading="lazy" alt="Marketing, Coupons, Add new coupon. Marked: The code people type; A percentage, or a fixed amount off the cart or each product; How much; The last day it works; Minimum spend, or only certain products; Publish it"><figcaption><b>Marketing</b>, <b>Coupons</b>, <b>Add new coupon</b>.<ol><li>The code people type</li><li>A percentage, or a fixed amount off the cart or each product</li><li>How much</li><li>The last day it works</li><li>Minimum spend, or only certain products</li><li>Publish it</li></ol></figcaption></figure>
+</section>
 
-<h2>Step 3: Load your products</h2>
-<ol>
-	<li>Go to <b>Appearance &rarr; Store setup</b> and select <b>Add products to WooCommerce</b>. This takes about a minute.</li>
-	<li>Your products now live under <b>Products</b> in the menu, with their photos, prices, categories and options. Your store shows the WooCommerce price and stock from here on.</li>
-	<li>Replace any sample products. Sample names, prices and photos are placeholders, not things you can sell.</li>
-</ol>
-<p><b>To add a product later:</b> open <b>Appearance &rarr; Store design &rarr; Products</b>, select <b>Add product</b>, fill it in, select <b>Save to WooCommerce</b>, then <b>Save</b> at the top. If you added it in WooCommerce instead, select <b>Bring in WooCommerce products</b>, then <b>Save</b>.</p>
+<section id="payments">
+<h2>4. Take payments</h2>
+<figure><img src="guide/wc-payments.webp" width="1480" height="907" loading="lazy" alt="WooCommerce, Settings, Payments. Marked: The Payments tab; Install a card provider. Each asks you to open or connect an account; Bank transfer, cheque and cash on delivery"><figcaption><b>WooCommerce</b>, <b>Settings</b>, <b>Payments</b>.<ol><li>The <b>Payments</b> tab</li><li>Install a card provider. Each asks you to open or connect an account</li><li>Bank transfer, cheque and cash on delivery</li></ol></figcaption></figure>
+<table><tr><th>Choice</th><th>Good to know</th></tr>
+<tr><td>WooPayments</td><td>Cards and wallets, managed inside WordPress. Not in every country.</td></tr>
+<tr><td>Stripe</td><td>Cards and wallets through your own Stripe account. Find it under more payment options, or search Plugins.</td></tr>
+<tr><td>PayPal</td><td>PayPal balance and cards.</td></tr>
+<tr><td>Bank transfer</td><td>No fees. The order waits <b>On hold</b> until you see the money and mark it <b>Processing</b>.</td></tr></table>
+<p>Providers charge a fee on each sale. Compare their current prices for your country before you choose.</p>
+<ol><li>Connect the provider and turn it on.</li><li>Switch on its test mode and place an order with its test card.</li><li>Switch test mode off. Buy something small for real, then refund it.</li></ol>
+<figure><img src="guide/shop-checkout.webp" width="1480" height="1012" loading="lazy" alt="Checkout wears your theme's colours and fonts"><figcaption>Checkout wears your theme's colours and fonts.</figcaption></figure>
+</section>
 
-<h2>Step 4: Take payments</h2>
-<ol>
-	<li>Go to <b>WooCommerce &rarr; Settings &rarr; Payments</b>.</li>
-	<li>Turn on at least one method. WooPayments, Stripe and PayPal all take cards. You will need an account with whichever you pick.</li>
-	<li>Check your site address starts with <code>https://</code>. Card payments need it. Your host can switch it on.</li>
-</ol>
+<section id="delivery">
+<h2>5. Delivery</h2>
+<p>A <b>zone</b> is a place you deliver to. Each zone has one or more <b>methods</b> with prices. WooCommerce uses the first zone that matches the customer's address.</p>
+<figure><img src="guide/wc-shipping.webp" width="1480" height="740" loading="lazy" alt="WooCommerce, Settings, Shipping. Marked: The Shipping tab; Add a zone; Your zones. Drag to change their order"><figcaption><b>WooCommerce</b>, <b>Settings</b>, <b>Shipping</b>.<ol><li>The <b>Shipping</b> tab</li><li>Add a zone</li><li>Your zones. Drag to change their order</li></ol></figcaption></figure>
+<figure><img src="guide/wc-shipping-zone.webp" width="1480" height="1146" loading="lazy" alt="One zone. Marked: A name only you see; The countries, states or postcodes in it; Its delivery choices. Select Edit to set a price; Add flat rate, free delivery or local pickup"><figcaption>One zone.<ol><li>A name only you see</li><li>The countries, states or postcodes in it</li><li>Its delivery choices. Select <b>Edit</b> to set a price</li><li>Add flat rate, free delivery or local pickup</li></ol></figcaption></figure>
+<ul><li><b>Free over an amount:</b> add <b>Free shipping</b> and set it to require a minimum order.</li><li><b>Different prices for heavy things:</b> make shipping classes under <b>Classes</b>, give them to products, then set their prices inside flat rate.</li><li><b>Everywhere else:</b> the last zone covers places you have not listed. Leave it empty if you do not deliver there.</li></ul>
+<p class="note">Your design may mention free delivery over an amount. Make your zone match, or change the wording in Store design.</p>
+<figure><img src="guide/wc-pickup.webp" width="1480" height="1074" loading="lazy" alt="Let people collect. Marked: Open Local pickup; Turn it on; Add the address and opening times"><figcaption>Let people collect.<ol><li>Open <b>Local pickup</b></li><li>Turn it on</li><li>Add the address and opening times</li></ol></figcaption></figure>
+</section>
 
-<h2>Step 5: Set up delivery and tax</h2>
-<ol>
-	<li>Go to <b>WooCommerce &rarr; Settings &rarr; Shipping</b> and select <b>Add zone</b>.</li>
-	<li>Pick where you deliver, then add a method: flat rate, free shipping or local pickup.</li>
-	<li>If you charge tax, tick <b>Enable tax rates</b> under <b>General</b>, then fill in the <b>Tax</b> tab. Ask your accountant which rates apply.</li>
-</ol>
-<p class="note">Your design mentions free shipping over an amount in its bag and announcement bar. Make your shipping zone match, or change the wording in the editor.</p>
+<section id="tax">
+<h2>6. Tax</h2>
+<p>Ask your accountant which taxes and rates apply to you. WooCommerce applies what you enter and does not check it.</p>
+<ol><li>Tick <b>Enable tax rates and calculations</b> under <b>General</b>. The <b>Tax</b> tab appears.</li><li>Choose how prices work, below, <b>before</b> you enter products.</li><li>Add your rates.</li></ol>
+<figure><img src="guide/wc-tax.webp" width="1480" height="1074" loading="lazy" alt="How tax works. Marked: The Tax tab; Do the prices you type already include tax?; Whose address decides the rate; Show shop prices with or without tax; The same, for cart and checkout"><figcaption>How tax works.<ol><li>The <b>Tax</b> tab</li><li>Do the prices you type already include tax?</li><li>Whose address decides the rate</li><li>Show shop prices with or without tax</li><li>The same, for cart and checkout</li></ol></figcaption></figure>
+<figure><img src="guide/wc-tax-rates.webp" width="1480" height="668" loading="lazy" alt="Your rates. This example is a 10% tax for one country. Marked: Rates for normal products; Country code, percentage and the name customers see. * means any; Add a line"><figcaption>Your rates. This example is a 10% tax for one country.<ol><li>Rates for normal products</li><li>Country code, percentage and the name customers see. <code>*</code> means any</li><li>Add a line</li></ol></figcaption></figure>
+</section>
 
-<h2>Step 6: Make it yours</h2>
-<ol>
-	<li>Go to <b>Appearance &rarr; Store design</b>. It is the editor you designed the store in.</li>
-	<li>Click any words on the page to rewrite them. Click a section to change its style, photos and links.</li>
-	<li>Use <b>Sections</b> to add, reorder or hide blocks, and <b>Look</b> for colours, fonts and corners.</li>
-	<li>Select <b>Save</b>. Changes go live straight away.</li>
-</ol>
-<p>Sample photos are credited in your footer. The credit disappears once you have replaced them all.</p>
+<section id="open">
+<h2>7. Test, then open</h2>
+<ol class="check"><li>Open your store in a private window and place a real order.</li><li>Find it under <b>WooCommerce</b>, <b>Orders</b>.</li><li>Check that you and the customer both got an email. If not, see <a href="#email">chapter 11</a>.</li><li>Refund the order.</li><li>Do it once more on your phone.</li><li>Send yourself a booking, if you use the booking block.</li><li>Publish your privacy, refund and terms pages. See <a href="#legal">chapter 15</a>.</li><li>Replace every sample product, photo and made-up number, including reviews and statistics.</li><li>Open the doors, below.</li></ol>
+<figure><img src="guide/wc-visibility.webp" width="1480" height="740" loading="lazy" alt="WooCommerce, Settings, Site visibility. Marked: This tab; Hides your site behind a &quot;Coming soon&quot; page; Shows it to everyone; Save"><figcaption><b>WooCommerce</b>, <b>Settings</b>, <b>Site visibility</b>.<ol><li>This tab</li><li>Hides your site behind a "Coming soon" page</li><li>Shows it to everyone</li><li>Save</li></ol></figcaption></figure>
+</section>
 
-<h2>Step 7: Test, then open</h2>
-<ol>
-	<li>Open your store in a private window, add something to the bag and check out. Use your payment provider's test mode, or pay for real and refund yourself.</li>
-	<li>Check that the order appears under <b>WooCommerce &rarr; Orders</b> and that the emails arrive.</li>
-	<li>Look at the store on your phone.</li>
-	<li>Add your refund and privacy pages under <b>Pages</b>, and link to them from the footer.</li>
-	<li>If WooCommerce shows a "Coming soon" page, switch it off under <b>WooCommerce &rarr; Settings &rarr; Site visibility</b>.</li>
-</ol>
+<section id="design">
+<h2>8. Change your design</h2>
+<p>Go to <b>Appearance</b>, <b>Store design</b>. It is the editor you designed the store in.</p>
+<figure><img src="guide/ed-main.webp" width="1480" height="1012" loading="lazy" alt="The editor. Marked: Your page, block by block. Drag to reorder; Click any words to rewrite them; Add a block; See it on a computer, tablet or phone; Save puts your changes live"><figcaption>The editor.<ol><li>Your page, block by block. Drag to reorder</li><li>Click any words to rewrite them</li><li>Add a block</li><li>See it on a computer, tablet or phone</li><li><b>Save</b> puts your changes live</li></ol></figcaption></figure>
+<h3>Add blocks from any style</h3>
+<figure><img src="guide/ed-blocks.webp" width="1480" height="1012" loading="lazy" alt="Pick a style and a kind, then drag a picture onto your page. A line shows where it will land. You can also click it. New blocks take on your colours and fonts"><figcaption>Pick a style and a kind, then drag a picture onto your page. A line shows where it will land. You can also click it. New blocks take on your colours and fonts.</figcaption></figure>
+<figure><img src="guide/ed-section.webp" width="1480" height="1012" loading="lazy" alt="Click a block to change it. Marked: Move it up. The arrow beside it moves it down; Make a copy. Hide and delete are beside it; Switch to another style and keep your words and photos; Drag this handle to move the block on the page"><figcaption>Click a block to change it.<ol><li>Move it up. The arrow beside it moves it down</li><li>Make a copy. Hide and delete are beside it</li><li>Switch to another style and keep your words and photos</li><li>Drag this handle to move the block on the page</li></ol></figcaption></figure>
+<h3>Colours, fonts and shapes</h3>
+<figure><img src="guide/ed-look.webp" width="1480" height="1012" loading="lazy" alt="The Look tab. Start from a whole look, then change single colours, fonts and corners"><figcaption>The <b>Look</b> tab. Start from a whole look, then change single colours, fonts and corners.</figcaption></figure>
+<h3>Motion</h3>
+<figure><img src="guide/ed-motion.webp" width="1480" height="1012" loading="lazy" alt="Further down Look. Marked: None, Calm or Full. Calm keeps gentle entrances and drops the scroll scenes; What photos and buttons do under the pointer; What happens when the page first opens; Watch it as a visitor would"><figcaption>Further down <b>Look</b>.<ol><li><b>None</b>, <b>Calm</b> or <b>Full</b>. Calm keeps gentle entrances and drops the scroll scenes</li><li>What photos and buttons do under the pointer</li><li>What happens when the page first opens</li><li>Watch it as a visitor would</li></ol></figcaption></figure>
+<p>Each block also has <b>How it arrives</b>. Visitors who ask their device for less motion always get less.</p>
+<h3>Photos</h3>
+<p>Click a block, then its photo field, and choose your own. Aim for under 400 KB each. Sample photos are credited in your footer. The credit goes once you have replaced them all.</p>
+</section>
 
-<h2>If something goes wrong</h2>
-<p><b>"The package could not be installed. The theme is missing the style.css stylesheet."</b><br>You uploaded the outer folder. Upload <code>{{ZIP}}</code> from inside it.</p>
-<p><b>"The uploaded file exceeds the upload_max_filesize directive."</b><br>Ask your host to raise the upload limit to 32 MB, or upload the unzipped theme folder to <code>wp-content/themes</code> by FTP.</p>
-<p><b>The home page is blank or out of date.</b><br>Clear your caching plugin, then reload. If it stays blank, exclude the home page from JavaScript "combine" or "delay" features.</p>
-<p><b>A product says it is not for sale yet.</b><br>It is in your design but not in WooCommerce. Repeat step 3.</p>
-<p><b>Checkout still says it is a demo.</b><br>WooCommerce is not active, or no products are linked. Repeat steps 2 and 3.</p>
+<section id="elementor">
+<h2>8b. Edit with Elementor (optional)</h2>
+<p>Elementor is a free page builder. If you like it, you can edit your home page there instead. Every block of your design is an Elementor widget.</p>
+<ol><li>Go to <b>Plugins</b>, <b>Add New Plugin</b>, search for <b>Elementor</b>, install and activate it. The free version is enough.</li><li>Go to <b>Appearance</b>, <b>Store setup</b>.</li></ol>
+<figure><img src="guide/el-start.webp" width="1480" height="1012" loading="lazy" alt="One click. Marked: We copy your design into a new Elementor page and make it your home page"><figcaption>One click.<ol><li>We copy your design into a new Elementor page and make it your home page</li></ol></figcaption></figure>
+<figure><img src="guide/el-panel.webp" width="1480" height="1012" loading="lazy" alt="Drag blocks in. Marked: Your blocks, under Your store design. Elementor's own widgets work beside them; The parts of your page, in order. Drag to reorder"><figcaption>Drag blocks in.<ol><li>Your blocks, under <b>Your store design</b>. Elementor's own widgets work beside them</li><li>The parts of your page, in order. Drag to reorder</li></ol></figcaption></figure>
+<figure><img src="guide/el-edit.webp" width="1480" height="1012" loading="lazy" alt="Click a block to change it. Marked: Its style; Its words, photos and links; Background, text colour and how it arrives; Publish puts it live"><figcaption>Click a block to change it.<ol><li>Its style</li><li>Its words, photos and links</li><li>Background, text colour and how it arrives</li><li><b>Publish</b> puts it live</li></ol></figcaption></figure>
+<table><tr><th>Change this</th><th>In</th></tr><tr><td>Home page blocks, words and photos</td><td>Elementor</td></tr><tr><td>Colours, fonts, motion, products, SEO</td><td>Store design</td></tr><tr><td>Prices and stock</td><td>WooCommerce</td></tr></table>
+<p><b>To go back:</b> open Store setup and select <b>Go back to the Store design home page</b>. Your Elementor page is kept, so you can return to it. Block changes made in one editor do not appear in the other.</p>
+<p>You can also drop these widgets onto any other Elementor page, for example a booking form on a Contact page.</p>
+</section>
+
+<section id="settings">
+<h2>9. Every WooCommerce setting</h2>
+<p>All of these are under <b>WooCommerce</b>, <b>Settings</b>. If you are unsure, the suggestion in the last column is safe for a small store.</p>
+<h3>General</h3>
+<table class="set"><tr><th>Setting</th><th>What it does</th><th>Suggested</th></tr>
+<tr><td>Store address</td><td>Where you are based. Tax and delivery start from it.</td><td>Your real address</td></tr>
+<tr><td>Selling location(s)</td><td>Which countries can buy.</td><td>Only places you serve</td></tr>
+<tr><td>Shipping location(s)</td><td>Which countries you deliver to.</td><td>Countries you sell to</td></tr>
+<tr><td>Default customer location</td><td>What to assume before someone types an address.</td><td>Shop country/region</td></tr>
+<tr><td>Address autocomplete</td><td>Suggests addresses while typing. Needs a plugin that supports it.</td><td>On if offered</td></tr>
+<tr><td>Enable taxes</td><td>Turns tax on and shows the Tax tab.</td><td>Only if you charge tax</td></tr>
+<tr><td>Enable coupons</td><td>Allows discount codes.</td><td>On</td></tr>
+<tr><td>Calculate coupon discounts sequentially</td><td>A second coupon applies to the already reduced price.</td><td>Off</td></tr>
+<tr><td>Currency, position, separators, decimals</td><td>How prices look.</td><td>What your customers are used to</td></tr></table>
+<h3>Products: General</h3>
+<figure><img src="guide/wc-products.webp" width="1480" height="1194" loading="lazy" alt="Products, General. Marked: This tab; The page that lists products; Units for delivery sums; Let people review; Add stars to reviews"><figcaption><b>Products</b>, <b>General</b>.<ol><li>This tab</li><li>The page that lists products</li><li>Units for delivery sums</li><li>Let people review</li><li>Add stars to reviews</li></ol></figcaption></figure>
+<table class="set"><tr><th>Setting</th><th>What it does</th><th>Suggested</th></tr>
+<tr><td>Shop page</td><td>WooCommerce's own list of products.</td><td>Shop</td></tr>
+<tr><td>Add to cart behaviour</td><td>Jump to the cart after adding, and add without reloading, on WooCommerce's pages. Your designed home page has its own bag.</td><td>Leave as is</td></tr>
+<tr><td>Placeholder image</td><td>Shown for products without a photo.</td><td>Leave as is</td></tr>
+<tr><td>Weight and dimensions unit</td><td>Units for product sizes.</td><td>Your country's units</td></tr>
+<tr><td>Enable reviews</td><td>Reviews, a "verified owner" label, and limiting them to buyers.</td><td>On, verified owners only</td></tr>
+<tr><td>Product ratings</td><td>Star ratings, and whether they are required.</td><td>On</td></tr></table>
+<h3>Products: Inventory</h3>
+<figure><img src="guide/wc-inventory.webp" width="1480" height="991" loading="lazy" alt="Products, Inventory. Marked: This section; Count stock for you; How long an unpaid order holds its stock; Who hears about low stock; When to warn you; Hide sold-out products"><figcaption><b>Products</b>, <b>Inventory</b>.<ol><li>This section</li><li>Count stock for you</li><li>How long an unpaid order holds its stock</li><li>Who hears about low stock</li><li>When to warn you</li><li>Hide sold-out products</li></ol></figcaption></figure>
+<table class="set"><tr><th>Setting</th><th>What it does</th><th>Suggested</th></tr>
+<tr><td>Manage stock</td><td>Takes sold items off your count.</td><td>On if you hold stock</td></tr>
+<tr><td>Hold stock (minutes)</td><td>Unpaid orders are cancelled after this long.</td><td>60</td></tr>
+<tr><td>Notifications, recipient(s)</td><td>Emails about low and sold-out stock.</td><td>On, your address</td></tr>
+<tr><td>Low and out of stock threshold</td><td>The numbers that trigger them.</td><td>2 and 0</td></tr>
+<tr><td>Out of stock visibility</td><td>Hides sold-out products from WooCommerce's lists.</td><td>Off, so links keep working</td></tr>
+<tr><td>Stock display format</td><td>Whether shoppers see how many are left.</td><td>Only when low</td></tr></table>
+<h3>Products: Downloadable products, directories, Advanced</h3>
+<figure><img src="guide/wc-downloads.webp" width="1480" height="907" loading="lazy" alt="Only needed if you sell files. Marked: This section; How files are sent; Who can download, and when"><figcaption>Only needed if you sell files.<ol><li>This section</li><li>How files are sent</li><li>Who can download, and when</li></ol></figcaption></figure>
+<table class="set"><tr><th>Setting</th><th>What it does</th><th>Suggested</th></tr>
+<tr><td>File download method</td><td>How files reach the buyer. <b>Redirect only</b> lets links be shared.</td><td>Force downloads</td></tr>
+<tr><td>Allow redirect as a last resort</td><td>Falls back to the less safe way if the first fails.</td><td>Off</td></tr>
+<tr><td>Access restriction</td><td>Require login, and give access once an order is Processing.</td><td>Grant after payment: on</td></tr>
+<tr><td>Open in browser</td><td>Opens the file instead of saving it.</td><td>Off</td></tr>
+<tr><td>Filename</td><td>Adds random letters so names cannot be guessed.</td><td>On</td></tr>
+<tr><td>Count partial downloads</td><td>Counts interrupted downloads too.</td><td>Leave as is</td></tr>
+<tr><td>Approved download directories</td><td>Folders files may come from.</td><td>Leave as is</td></tr>
+<tr><td>Advanced: lookup table</td><td>Speeds up filters. <b>Match images</b> links photos to products by SKU.</td><td>Leave as is</td></tr></table>
+<h3>Tax</h3>
+<table class="set"><tr><th>Setting</th><th>What it does</th><th>Suggested</th></tr>
+<tr><td>Prices entered with tax</td><td>Whether the prices you type include tax.</td><td>Yes where shops show full prices</td></tr>
+<tr><td>Calculate tax based on</td><td>Delivery, billing or your own address.</td><td>Ask your accountant</td></tr>
+<tr><td>Shipping tax class</td><td>The rate for delivery.</td><td>Based on cart items</td></tr>
+<tr><td>Rounding</td><td>Round once per order, not on each line.</td><td>Ask your accountant</td></tr>
+<tr><td>Additional tax classes</td><td>Names for extra rates. Each gets its own section.</td><td>As needed</td></tr>
+<tr><td>Display prices in the shop, and in cart and checkout</td><td>Show prices with or without tax.</td><td>The same in both</td></tr>
+<tr><td>Price display suffix</td><td>Words after a price, such as "incl. GST".</td><td>Optional</td></tr>
+<tr><td>Display tax totals</td><td>One tax line, or one per tax.</td><td>Single total</td></tr></table>
+<h3>Shipping</h3>
+<table class="set"><tr><th>Setting</th><th>What it does</th><th>Suggested</th></tr>
+<tr><td>Shipping zones</td><td>Places and prices. See <a href="#delivery">chapter 5</a>.</td><td>One per price area</td></tr>
+<tr><td>Calculations</td><td>A calculator on the older cart page, and hiding costs until there is an address.</td><td>Hide until address: on</td></tr>
+<tr><td>Shipping destination</td><td>Which address is filled in first.</td><td>Customer shipping address</td></tr>
+<tr><td>Debug mode</td><td>Shows which zone matched. For fixing problems.</td><td>Off</td></tr>
+<tr><td>Classes</td><td>Groups of products that cost more or less to send.</td><td>As needed</td></tr>
+<tr><td>Local pickup</td><td>Collection points at checkout.</td><td>On if people can collect</td></tr></table>
+<h3>Payments</h3><p>See <a href="#payments">chapter 4</a>. Drag providers to change their order at checkout.</p>
+<h3>Accounts and privacy</h3>
+<figure><img src="guide/wc-account.webp" width="1480" height="1480" loading="lazy" alt="Accounts &amp; Privacy. Marked: This tab; Buy without an account; Where people can make an account; What happens when someone asks to be deleted; The privacy words shown at sign-up and checkout"><figcaption><b>Accounts &amp; Privacy</b>.<ol><li>This tab</li><li>Buy without an account</li><li>Where people can make an account</li><li>What happens when someone asks to be deleted</li><li>The privacy words shown at sign-up and checkout</li></ol></figcaption></figure>
+<table class="set"><tr><th>Setting</th><th>What it does</th><th>Suggested</th></tr>
+<tr><td>Guest checkout</td><td>Buying without an account.</td><td>On</td></tr>
+<tr><td>Log-in during checkout</td><td>Lets returning customers sign in there.</td><td>On</td></tr>
+<tr><td>Account creation</td><td>At checkout, and on the My account page.</td><td>During checkout</td></tr>
+<tr><td>Send password setup link</td><td>New customers choose their own password.</td><td>On</td></tr>
+<tr><td>Account erasure requests</td><td>Whether orders and downloads lose personal details too.</td><td>Follow your local law</td></tr>
+<tr><td>Privacy policy text</td><td>Short notes with a link to your policy.</td><td>Read them, then keep or edit</td></tr>
+<tr><td>Personal data retention</td><td>Clears old accounts and orders after a time you choose.</td><td>Keep completed orders as long as tax law asks</td></tr></table>
+<h3>Emails</h3><p>See <a href="#orders">chapter 10</a> for every order email, and <a href="#email">chapter 11</a> to make them arrive.</p>
+<h3>Integration</h3><p><b>MaxMind Geolocation</b> guesses a visitor's country. You need its free key only if you chose <b>Geolocate</b> under General.</p>
+<h3>Site visibility</h3><p><b>Coming soon</b> hides the site. <b>Live</b> opens it. See <a href="#open">chapter 7</a>.</p>
+<h3>Point of Sale</h3><p>Your shop's name, address, phone, email and refund policy, for receipts when you sell in person with the WooCommerce phone app. Skip it if you only sell online.</p>
+<h3>Advanced</h3>
+<figure><img src="guide/wc-advanced.webp" width="1480" height="907" loading="lazy" alt="Advanced, Page setup. Marked: This tab; The cart page; The checkout page; The customer's account page; Your terms. Choosing one adds them to checkout"><figcaption><b>Advanced</b>, <b>Page setup</b>.<ol><li>This tab</li><li>The cart page</li><li>The checkout page</li><li>The customer's account page</li><li>Your terms. Choosing one adds them to checkout</li></ol></figcaption></figure>
+<table class="set"><tr><th>Section</th><th>What it does</th><th>Suggested</th></tr>
+<tr><td>Page setup</td><td>Which pages do which job. WooCommerce makes them for you.</td><td>Set only Terms</td></tr>
+<tr><td>Force secure checkout</td><td>Always use https at checkout.</td><td>On, once https works</td></tr>
+<tr><td>Checkout and account endpoints</td><td>The last word of addresses such as <code>/order-received</code>.</td><td>Leave as is</td></tr>
+<tr><td>REST API</td><td>Keys that let other apps read or change your store. Treat them like passwords.</td><td>Only when an app asks</td></tr>
+<tr><td>Webhooks</td><td>Tells another service when something happens.</td><td>Only when an app asks</td></tr>
+<tr><td>Legacy API</td><td>An old way in, now a separate extension.</td><td>Ignore</td></tr>
+<tr><td>WooCommerce.com</td><td>Usage tracking and suggestions.</td><td>Your choice</td></tr>
+<tr><td>Blueprint (beta)</td><td>Copies settings between stores.</td><td>Ignore</td></tr>
+<tr><td>Features</td><td>Optional and test features.</td><td>Leave as is</td></tr></table>
+<figure><img src="guide/wc-features.webp" width="1480" height="1074" loading="lazy" alt="The features worth knowing. Marked: This section; The faster way to store orders. New stores use it already; Shows which campaign or site a sale came from"><figcaption>The features worth knowing.<ol><li>This section</li><li>The faster way to store orders. New stores use it already</li><li>Shows which campaign or site a sale came from</li></ol></figcaption></figure>
+</section>
+
+<section id="orders">
+<h2>10. Orders and their emails</h2>
+<figure><img src="guide/orders.webp" width="1480" height="621" loading="lazy" alt="WooCommerce, Orders. Marked: Your orders. The number is how many need you; Select one to open it"><figcaption><b>WooCommerce</b>, <b>Orders</b>.<ol><li>Your orders. The number is how many need you</li><li>Select one to open it</li></ol></figcaption></figure>
+<figure><img src="guide/order-one.webp" width="1480" height="1074" loading="lazy" alt="One order. Marked: Its status; Send an email again, or email the order details with a payment link; Update saves. Changing the status sends the matching email; Notes. A note to the customer is emailed. A private note is not"><figcaption>One order.<ol><li>Its status</li><li>Send an email again, or email the order details with a payment link</li><li><b>Update</b> saves. Changing the status sends the matching email</li><li>Notes. A note to the customer is emailed. A private note is not</li></ol></figcaption></figure>
+<table><tr><th>Status</th><th>Means</th><th>Email sent</th></tr>
+<tr><td>Pending payment</td><td>Started, not paid</td><td>None</td></tr>
+<tr><td>On hold</td><td>Waiting for money, for example a bank transfer</td><td>Customer: order on hold. You: new order</td></tr>
+<tr><td>Processing</td><td>Paid. Pack it</td><td>Customer: thank you for your order. You: new order</td></tr>
+<tr><td>Completed</td><td>Sent, or done</td><td>Customer: order complete</td></tr>
+<tr><td>Cancelled</td><td>Stopped</td><td>You. The customer too, if you turn that one on</td></tr>
+<tr><td>Failed</td><td>Payment did not work</td><td>You and the customer</td></tr>
+<tr><td>Refunded</td><td>Money sent back</td><td>Customer: refund</td></tr></table>
+<p><b>Your job each day:</b> open Processing orders, pack them, then set them to <b>Completed</b>.</p>
+<figure><img src="guide/order-refund.webp" width="1480" height="907" loading="lazy" alt="Refund an order: open it and select Refund. Marked: How many of each item; Or type an amount; Refund. With a card provider you can send it back to the card from here. &quot;Manually&quot; only records it, so you must return the money yourself"><figcaption>Refund an order: open it and select <b>Refund</b>.<ol><li>How many of each item</li><li>Or type an amount</li><li>Refund. With a card provider you can send it back to the card from here. "Manually" only records it, so you must return the money yourself</li></ol></figcaption></figure>
+<h3>Set up each email</h3>
+<figure><img src="guide/wc-email.webp" width="1480" height="1074" loading="lazy" alt="WooCommerce, Settings, Emails. A tick means it is on. Marked: This tab; Manage opens one; The confirmation a customer gets after paying; The confirmation for bank transfers"><figcaption><b>WooCommerce</b>, <b>Settings</b>, <b>Emails</b>. A tick means it is on.<ol><li>This tab</li><li><b>Manage</b> opens one</li><li>The confirmation a customer gets after paying</li><li>The confirmation for bank transfers</li></ol></figcaption></figure>
+<table><tr><th>Email</th><th>Goes to</th><th>When</th></tr>
+<tr><td>New order</td><td>You</td><td>Every new order</td></tr><tr><td>Cancelled order</td><td>You, and customers if turned on</td><td>An order is cancelled</td></tr><tr><td>Failed order</td><td>You and the customer</td><td>A payment fails</td></tr><tr><td>Order on-hold</td><td>Customer</td><td>Waiting for payment</td></tr><tr><td>Processing order</td><td>Customer</td><td>Paid. This is the order confirmation</td></tr><tr><td>Completed order</td><td>Customer</td><td>You mark it complete</td></tr><tr><td>Refunded order</td><td>Customer</td><td>Part or full refund</td></tr><tr><td>Order details</td><td>Customer</td><td>When you send it by hand</td></tr><tr><td>Customer note</td><td>Customer</td><td>You add a note to them</td></tr><tr><td>Reset password</td><td>Customer</td><td>They ask to</td></tr><tr><td>New account</td><td>Customer</td><td>They sign up</td></tr><tr><td>POS completed, POS refunded</td><td>Customer</td><td>In-person sales</td></tr></table>
+<figure><img src="guide/wc-email-one.webp" width="1480" height="1074" loading="lazy" alt="One email. Marked: On or off; Who gets it. Put a comma between two addresses; Its subject. Words in {curly brackets} fill themselves in; Its heading; A closing line, such as how to reach you"><figcaption>One email.<ol><li>On or off</li><li>Who gets it. Put a comma between two addresses</li><li>Its subject. Words in <code>{curly brackets}</code> fill themselves in</li><li>Its heading</li><li>A closing line, such as how to reach you</li></ol></figcaption></figure>
+<figure><img src="guide/wc-email-look.webp" width="1480" height="1074" loading="lazy" alt="How all of them look, further down the Emails tab. Marked: Who it says it is from; An address on your own domain, such as hello@your-site.com; Your logo; The last line; Your colour. A preview sits below"><figcaption>How all of them look, further down the Emails tab.<ol><li>Who it says it is from</li><li>An address on your own domain, such as <code>hello@your-site.com</code></li><li>Your logo</li><li>The last line</li><li>Your colour. A preview sits below</li></ol></figcaption></figure>
+<div class="pair"><figure class=small><img src="guide/mail-new.webp" width="900" height="1191" loading="lazy" alt="What you get"><figcaption>What you get.</figcaption></figure><figure class=small><img src="guide/mail-order.webp" width="900" height="1191" loading="lazy" alt="What your customer gets"><figcaption>What your customer gets.</figcaption></figure></div>
+</section>
+
+<section id="email">
+<h2>11. Make emails arrive</h2>
+<p>WordPress asks your web host to send email. Many hosts do that badly, so messages land in spam or vanish. Test before you open.</p>
+<figure><img src="guide/mail-test.webp" width="1480" height="907" loading="lazy" alt="Bookings, Settings, at the bottom. Marked: Greet new sign-ups; Hear about each sign-up; Save; Send yourself a test"><figcaption><b>Bookings</b>, <b>Settings</b>, at the bottom.<ol><li>Greet new sign-ups</li><li>Hear about each sign-up</li><li>Save</li><li>Send yourself a test</li></ol></figcaption></figure>
+<h3>It did not arrive?</h3><p>Send mail through a proper email service instead. This is called SMTP.</p>
+<ol><li>Go to <b>Plugins</b>, <b>Add New Plugin</b> and search for <b>SMTP</b>. WP Mail SMTP, FluentSMTP and Post SMTP are common free ones.</li><li>Choose a mailer: your Google or Microsoft mailbox, or a sending service such as Brevo, SendGrid or Amazon SES.</li><li>Follow the plugin's steps to connect it.</li><li>Set the "from" address to one on your own domain.</li><li>Add the <b>SPF</b>, <b>DKIM</b> and <b>DMARC</b> records your mail service gives you, where you manage your domain. They prove the mail is really yours.</li><li>Send the test again. Every booking and order email now uses it.</li></ol>
+<p class="note">Order emails missing but the test arrives? Check the order is not <b>Pending payment</b>, which sends nothing, and that the email is ticked under <b>Settings</b>, <b>Emails</b> with the right recipient.</p>
+</section>
+
+<section id="bookings">
+<h2>12. Bookings</h2>
+<p>Add the <b>Booking form</b> block in Store design. In it you choose the services, times and words. Requests arrive under <b>Bookings</b>.</p>
+<figure><img src="guide/bookings.webp" width="1480" height="668" loading="lazy" alt="Your bookings. Marked: Open Bookings; Confirm it. The customer gets an email; Decline it. The customer gets an email; Save them all as a spreadsheet"><figcaption>Your bookings.<ol><li>Open <b>Bookings</b></li><li>Confirm it. The customer gets an email</li><li>Decline it. The customer gets an email</li><li>Save them all as a spreadsheet</li></ol></figcaption></figure>
+<figure><img src="guide/mail-settings.webp" width="1480" height="907" loading="lazy" alt="Bookings, Settings. Marked: Open Settings; Who hears about new bookings; Confirm everything automatically, or decide yourself; How many can share one time. Put 1 for one-to-one appointments; Your replies. The booking's details are added under each"><figcaption><b>Bookings</b>, <b>Settings</b>.<ol><li>Open <b>Settings</b></li><li>Who hears about new bookings</li><li>Confirm everything automatically, or decide yourself</li><li>How many can share one time. Put 1 for one-to-one appointments</li><li>Your replies. The booking's details are added under each</li></ol></figcaption></figure>
+<div class="pair"><figure class=small><img src="guide/mail-booking.webp" width="900" height="953" loading="lazy" alt="What your customer gets right away"><figcaption>What your customer gets right away.</figcaption></figure></div>
+<p>Four emails can go out: a notice to you, and <b>request received</b>, <b>confirmed</b> or <b>declined</b> to the customer. Replies to them come to your address.</p>
+<p>This suits requests and simple appointments. It does not take a deposit, block out holidays or sync with a calendar. If you need those, use a booking plugin and link your buttons to its page.</p>
+</section>
+
+<section id="lists">
+<h2>13. Email lists</h2>
+<figure><img src="guide/signups.webp" width="1480" height="621" loading="lazy" alt="Bookings, Email sign-ups. Marked: Everyone who used a sign-up form on your store; Save the list as a spreadsheet"><figcaption><b>Bookings</b>, <b>Email sign-ups</b>.<ol><li>Everyone who used a sign-up form on your store</li><li>Save the list as a spreadsheet</li></ol></figcaption></figure>
+<ol><li>Pick a newsletter service. Mailchimp, Klaviyo, Brevo and MailPoet all work with WooCommerce.</li><li>Download your list and import the file there. The column is already named <b>Email Address</b>.</li><li>To add future customers without exporting, install that service's WooCommerce plugin and connect it.</li><li>Send your newsletters from there. Do not send bulk mail from WordPress itself. Your host may block it and your order emails will suffer.</li></ol>
+<p><b>Good first emails:</b> a welcome, a reminder for forgotten carts, a thank you with a request for a review, and a monthly update.</p>
+<p class="note"><b>Consent.</b> Only write to people who asked. Say who you are and include an unsubscribe link in every newsletter. Buying something is not always permission. Check the rules where your customers live.</p>
+<p>The welcome email in <b>Bookings</b>, <b>Settings</b> has its own unsubscribe link, which takes the person off this list. Remember to import again, or remove them in your newsletter service too.</p>
+</section>
+
+<section id="seo">
+<h2>14. SEO and Google</h2>
+<h3>What your theme does already</h3>
+<ul><li>A title, description and sharing picture for your home page.</li><li>Readable text and product links for search engines, even before scripts run.</li><li>Your store's name and logo in the form Google reads. WooCommerce adds price and stock for each product.</li><li>It steps aside if you install Yoast, Rank Math, All in One SEO, SEOPress or The SEO Framework, so nothing is doubled.</li></ul>
+<figure><img src="guide/ed-seo.webp" width="1480" height="1012" loading="lazy" alt="Appearance, Store design, SEO. Marked: The blue link in results. Say what you sell and where, in about 60 characters; Two lines under it, in about 155 characters; Your Search Console code, from the next part; Your Analytics ID, further on"><figcaption><b>Appearance</b>, <b>Store design</b>, <b>SEO</b>.<ol><li>The blue link in results. Say what you sell and where, in about 60 characters</li><li>Two lines under it, in about 155 characters</li><li>Your Search Console code, from the next part</li><li>Your Analytics ID, further on</li></ol></figcaption></figure>
+<h3>Let search engines in</h3>
+<figure><img src="guide/wp-reading.webp" width="1480" height="907" loading="lazy" alt="Settings, Reading. Marked: This must be unticked, or you will not appear on Google; Save"><figcaption><b>Settings</b>, <b>Reading</b>.<ol><li>This must be <b>unticked</b>, or you will not appear on Google</li><li>Save</li></ol></figcaption></figure>
+<h3>Connect Google Search Console</h3>
+<p>Free. It shows how you do in search and lets you send pages to Google. Go to <code>search.google.com/search-console</code> and sign in.</p>
+<figure><img src="guide/g-add.webp" width="1480" height="753" loading="lazy" alt="Add your site. Marked: Choose URL prefix; Type your full address, with https://; Continue"><figcaption>Add your site.<ol><li>Choose <b>URL prefix</b></li><li>Type your full address, with <code>https://</code></li><li>Continue</li></ol></figcaption></figure>
+<figure><img src="guide/g-verify.webp" width="1480" height="753" loading="lazy" alt="Prove it is yours. Marked: Open HTML tag; Copy the whole tag. Paste it into Search Console code in the SEO tab, then Save; Come back and select Verify. Leave the code in place afterwards"><figcaption>Prove it is yours.<ol><li>Open <b>HTML tag</b></li><li>Copy the whole tag. Paste it into <b>Search Console code</b> in the SEO tab, then <b>Save</b></li><li>Come back and select <b>Verify</b>. Leave the code in place afterwards</li></ol></figcaption></figure>
+<p>Could not verify? Clear your caching plugin and check that your site is not set to Coming soon.</p>
+<h3>Send your sitemap</h3>
+<p>A sitemap lists your pages. WordPress makes one at <code>your-site.com/wp-sitemap.xml</code>. Open it to check. If you use an SEO plugin, use its address instead, often <code>sitemap_index.xml</code>.</p>
+<figure><img src="guide/g-sitemap.webp" width="1480" height="753" loading="lazy" alt="Do this once. Marked: Open Sitemaps; Type wp-sitemap.xml; Submit; It should say Success. It can take a day"><figcaption>Do this once.<ol><li>Open <b>Sitemaps</b></li><li>Type <code>wp-sitemap.xml</code></li><li>Submit</li><li>It should say <b>Success</b>. It can take a day</li></ol></figcaption></figure>
+<h3>Ask Google to index a page</h3>
+<figure><img src="guide/g-inspect.webp" width="1480" height="753" loading="lazy" alt="Do this for your home page and best products. Marked: Open URL inspection; Paste the page's full address; Select Request indexing"><figcaption>Do this for your home page and best products.<ol><li>Open <b>URL inspection</b></li><li>Paste the page's full address</li><li>Select <b>Request indexing</b></li></ol></figcaption></figure>
+<p>Google decides when, and whether, to list a page. New sites often wait days or weeks. Asking again does not speed it up.</p>
+<table><tr><th>Search Console says</th><th>What to do</th></tr>
+<tr><td>Discovered or crawled, currently not indexed</td><td>Wait. Then make the page more useful, and link to it from others.</td></tr>
+<tr><td>Excluded by "noindex"</td><td>Untick the box under Settings, Reading. Check your SEO plugin.</td></tr>
+<tr><td>Page with redirect, or alternate page with canonical</td><td>Normal. Google picked the main address.</td></tr>
+<tr><td>Not found (404)</td><td>Fine for pages you deleted. Otherwise fix the link.</td></tr></table>
+<figure><img src="guide/g-perf.webp" width="1480" height="753" loading="lazy" alt="A month later. Marked: Open Performance; How many saw you and clicked; The words they searched. Use these in your titles and product names"><figcaption>A month later.<ol><li>Open <b>Performance</b></li><li>How many saw you and clicked</li><li>The words they searched. Use these in your titles and product names</li></ol></figcaption></figure>
+<h3>Google Analytics</h3>
+<ol><li>Go to <code>analytics.google.com</code>, make an account and a property, and add a <b>Web</b> data stream.</li><li>Copy the measurement ID into <b>Analytics ID</b> in the SEO tab, then <b>Save</b>.</li></ol>
+<figure><img src="guide/g-ga.webp" width="1480" height="753" loading="lazy" alt="Where the ID is. Marked: It starts with G-"><figcaption>Where the ID is.<ol><li>It starts with <code>G-</code></li></ol></figcaption></figure>
+<p>Your own visits are not counted while you are signed in as an administrator.</p>
+<p class="note"><b>Consent.</b> Analytics sets cookies. In the UK, the EU and some other places you must ask first. This theme does not ask for you, so use a cookie consent plugin that holds Analytics back until people agree.</p>
+<h3>Write pages people find</h3>
+<ul><li>Name products the way people search: "Linen shirt, navy", not "The Harbour".</li><li>Write your own description for each product. Copied text rarely ranks.</li><li>Give photos plain file names and fill in <b>Alternative Text</b> in the Media library.</li><li>Answer real questions in a few posts or in the Questions block.</li><li>Do not change a product's address once it is live. If you must, add a redirect.</li></ul>
+<h3>Google Business Profile and Merchant Center</h3>
+<p>Have a shop or serve an area? Claim a free <b>Business Profile</b> at <code>business.google.com</code> to appear on Maps. To show products in Google Shopping, install the <b>Google for WooCommerce</b> plugin and connect Merchant Center.</p>
+</section>
+
+<section id="legal">
+<h2>15. Legal pages and privacy</h2>
+<figure><img src="guide/pages-add.webp" width="1480" height="621" loading="lazy" alt="Pages. Marked: Open Pages; Add one each for refunds, delivery, terms and contact"><figcaption><b>Pages</b>.<ol><li>Open <b>Pages</b></li><li>Add one each for refunds, delivery, terms and contact</li></ol></figcaption></figure>
+<figure><img src="guide/wp-privacy.webp" width="1480" height="668" loading="lazy" alt="Settings, Privacy. Marked: Start a privacy policy from a draft, or choose your page"><figcaption><b>Settings</b>, <b>Privacy</b>.<ol><li>Start a privacy policy from a draft, or choose your page</li></ol></figcaption></figure>
+<ul><li>Link these pages from your footer in Store design, or in the Footer widget in Elementor.</li><li>Choose your terms page under <b>WooCommerce</b>, <b>Settings</b>, <b>Advanced</b>.</li><li>In your privacy policy, mention orders, bookings, sign-ups, your payment provider, your mail service and Analytics.</li></ul>
+<figure><img src="guide/wp-export.webp" width="1480" height="573" loading="lazy" alt="Someone asks for their data: Tools, Export Personal Data. Marked: Type their email. Bookings, sign-ups and orders are included. Erase Personal Data is beside it"><figcaption>Someone asks for their data: <b>Tools</b>, <b>Export Personal Data</b>.<ol><li>Type their email. Bookings, sign-ups and orders are included. <b>Erase Personal Data</b> is beside it</li></ol></figcaption></figure>
+<p>This guide is not legal advice. Rules differ by country.</p>
+</section>
+
+<section id="care">
+<h2>16. Speed, safety and upkeep</h2>
+<h3>Every week</h3>
+<figure><img src="guide/wp-updates.webp" width="1480" height="668" loading="lazy" alt="Dashboard, Updates. Marked: Open Updates; Back up, then update WordPress and your plugins"><figcaption><b>Dashboard</b>, <b>Updates</b>.<ol><li>Open <b>Updates</b></li><li>Back up, then update WordPress and your plugins</li></ol></figcaption></figure>
+<h3>Backups</h3><p>Ask your host if it makes daily backups and how you restore one. If not, use a plugin such as UpdraftPlus and keep copies away from your site. Busy stores need a daily backup of the database, where orders live.</p>
+<h3>Safety</h3>
+<ul><li>Use a long password that you use nowhere else, and turn on two-step login with a security plugin or your host.</li><li>Delete plugins and themes you do not use.</li><li>Only install plugins and themes from WordPress.org or the maker. Free copies of paid ones often hide harmful code.</li></ul>
+<figure><img src="guide/wp-users.webp" width="1480" height="1026" loading="lazy" alt="Give staff their own login. Marked: Open Users, Add New User; Their email; Shop manager can run orders and products without touching the site itself; Add them"><figcaption>Give staff their own login.<ol><li>Open <b>Users</b>, <b>Add New User</b></li><li>Their email</li><li><b>Shop manager</b> can run orders and products without touching the site itself</li><li>Add them</li></ol></figcaption></figure>
+<h3>Speed</h3>
+<ul><li>Resize photos before you upload them.</li><li>Use a host that suits WooCommerce. It matters more than any plugin.</li><li>A caching plugin helps, but never cache the cart, checkout and account pages. Most skip them for you.</li><li>If a caching plugin breaks your design, turn off its options to combine or delay JavaScript.</li></ul>
+<figure><img src="guide/wp-health.webp" width="1480" height="740" loading="lazy" alt="Tools, Site Health. Marked: WordPress checks itself here and explains what to fix"><figcaption><b>Tools</b>, <b>Site Health</b>.<ol><li>WordPress checks itself here and explains what to fix</li></ol></figcaption></figure>
+<h3>How you are doing</h3>
+<figure><img src="guide/analytics.webp" width="1480" height="907" loading="lazy" alt="Analytics. Marked: Sales, orders and best sellers. No Google account needed"><figcaption><b>Analytics</b>.<ol><li>Sales, orders and best sellers. No Google account needed</li></ol></figcaption></figure>
+</section>
+
+<section id="help">
+<h2>17. If something goes wrong</h2>
+<dl>
+<dt>"The theme is missing the style.css stylesheet."</dt><dd>You uploaded the outer folder. Upload <code>{{ZIP}}</code> from inside it.</dd>
+<dt>"The uploaded file exceeds the upload_max_filesize directive."</dt><dd>Ask your host to raise the upload limit to 32 MB. Or unzip the theme and put its folder in <code>wp-content/themes</code> by FTP.</dd>
+<dt>The home page is blank or out of date.</dt><dd>Clear your caching plugin and reload. Still blank? Switch off its JavaScript options for the home page.</dd>
+<dt>My home page is not my design.</dt><dd>Go to <b>Settings</b>, <b>Reading</b> and choose <b>Your latest posts</b>. Your theme shows the design there. If you use the Elementor home page, leave it on that page.</dd>
+<dt>Visitors see "Coming soon".</dt><dd><b>WooCommerce</b>, <b>Settings</b>, <b>Site visibility</b>, then <b>Live</b>.</dd>
+<dt>A product says it is not for sale yet.</dt><dd>It is in your design but not in WooCommerce. Repeat chapter 3.</dd>
+<dt>Checkout says it is a demo.</dt><dd>WooCommerce is off, or no products are linked. Repeat chapters 2 and 3.</dd>
+<dt>"No shipping options are available."</dt><dd>No zone matches that address, or the zone has no method. See chapter 5.</dd>
+<dt>No way to pay at checkout.</dt><dd>Turn on a payment provider. Some hide themselves if your currency, country or https is wrong.</dd>
+<dt>Emails do not arrive.</dt><dd>See <a href="#email">chapter 11</a>.</dd>
+<dt>A page says "not found" after a change.</dt><dd>Go to <b>Settings</b>, <b>Permalinks</b> and select <b>Save Changes</b> without changing anything.</dd>
+<dt>Elementor does not load.</dt><dd>Go to <b>Tools</b>, <b>Site Health</b>, <b>Info</b>, <b>Server</b> and look at the memory limit. Elementor recommends 256 MB or more. Your host can raise it.</dd>
+<dt>Elementor is switched off and my home page changed.</dt><dd>Your theme falls back to the Store design home page. Turn Elementor on again to get the other one back.</dd>
+<dt>"There has been a critical error."</dt><dd>WordPress emails the administrator a link to recover. Open it and switch off the last plugin you added or updated.</dd>
+<dt>I broke the design.</dt><dd>Use <b>Undo</b> at the top before you save. In Elementor, open <b>History</b>.</dd>
+</dl>
+<h3>Where to ask</h3><p>WooCommerce: <code>woocommerce.com/documentation</code>. WordPress: <code>wordpress.org/documentation</code>. Elementor: <code>elementor.com/help</code>. Search Console: <code>support.google.com/webmasters</code>.</p>
+</section>
 </main>
+</div>
+<script>
+	// Find chapters by any word in them, enlarge pictures, and mark where you are.
+	var links = [].slice.call(document.querySelectorAll('nav a')), part = function (a) { return document.querySelector(a.getAttribute('href')); };
+	document.getElementById('find').addEventListener('input', function () {
+		var q = this.value.trim().toLowerCase();
+		links.forEach(function (a) { a.hidden = part(a).textContent.toLowerCase().indexOf(q) < 0; });
+	});
+	document.addEventListener('click', function (e) { if (e.target.matches('figure img')) e.target.parentNode.classList.toggle('big'); });
+	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('.big').forEach(function (f) { f.classList.remove('big'); }); });
+	var io = new IntersectionObserver(function (list) {
+		list.forEach(function (x) { if (x.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', part(a) === x.target); }); });
+	}, { rootMargin: '-10% 0px -80% 0px' });
+	links.forEach(function (a) { io.observe(part(a)); });
+</script>
 </body>
 </html>

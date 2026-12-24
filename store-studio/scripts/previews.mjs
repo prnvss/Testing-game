@@ -9,7 +9,7 @@ const at = p => fileURLToPath(new URL(`../public/previews/${p}`, import.meta.url
 mkdirSync(at('blocks'), {recursive: true});
 const jobs = [
   ...['dune', 'parade', 'courtside', 'ribbon', 'halo', 'iris', 'cirrus', 'avenue', 'playhouse', 'supper', 'haven', 'remix'].map(id => ({url: `store.html?template=${id}`, file: `${id}.jpg`, h: 1080, scale: 0.8334, wait: 3200})),
-  ...SECTIONS.flatMap(d => d.styles.map(s => ({url: `preview.html?block=${d.type}/${s.id}`, file: `blocks/${d.type}-${s.id}.jpg`, h: 960, scale: 0.5, wait: 700}))),
+  ...SECTIONS.flatMap(d => d.styles.map(s => ({url: `preview.html?block=${d.type}/${s.id}`, file: `blocks/${d.type}-${s.id}.jpg`, h: 960, scale: 0.36, wait: 700}))),
 ];
 const browser = await chromium.launch();
 await Promise.all(Array.from({length: 4}, async () => {

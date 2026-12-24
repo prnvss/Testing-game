@@ -259,7 +259,11 @@ export class Motion {
 
   /** Is the block at this height a dark one? A see-through menu needs to know. */
   private dark(y: number) {
-    for (const el of this.page.children) {
+    // On an Elementor page every block draws itself separately, so look inside each of them.
+    const blocks = this.scroller.classList.contains('block')
+      ? [...document.querySelectorAll('.ss-block')].flatMap(b => [...(b.shadowRoot?.querySelectorAll('.s') ?? [])])
+      : [...this.page.children];
+    for (const el of blocks) {
       const r = el.getBoundingClientRect();
       if (el.classList.contains('header') || r.bottom <= y || r.top > y) continue;
       if (el.classList.contains('media-grow')) return Number(el.querySelector<HTMLElement>('.pin')?.style.getPropertyValue('--p')) > 0.55;

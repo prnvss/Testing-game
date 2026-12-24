@@ -30,3 +30,10 @@ input.input-text, textarea, select { font: inherit; color: inherit; background: 
 .woocommerce ul.products li.product .woocommerce-loop-product__title { font-size: 1.15em; }
 .woocommerce span.onsale { background: var(--ss-accent); color: var(--ss-on); border-radius: var(--ss-btn); min-height: 0; min-width: 0; line-height: 1; padding: 8px 12px; }
 :focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 3px; }
+
+/* Blocks placed with Elementor. The words inside each are for search engines; the block draws itself over them. */
+.ss-block { display: block; width: 100%; }
+.elementor-widget:has(> .ss-block), .elementor-widget:has(> .elementor-widget-container > .ss-block) { width: 100%; }
+.e-con:has(> .elementor-widget-store-header) { position: sticky; top: 0; z-index: 60; }
+.admin-bar .e-con:has(> .elementor-widget-store-header) { top: 32px; }
+.elementor-template-canvas { overflow-x: clip; }

@@ -48,7 +48,7 @@ class Store_Studio_Pack {
 		);
 		// These point at the seller's catalogue, not the buyer's.
 		foreach ( $design['products'] as $i => $p ) {
-			unset( $design['products'][ $i ]['wooId'], $design['products'][ $i ]['variations'] );
+			unset( $design['products'][ $i ]['wooId'], $design['products'][ $i ]['variations'], $design['products'][ $i ]['url'] );
 		}
 		$files['design.json'] = wp_json_encode( $design, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 
@@ -65,7 +65,9 @@ class Store_Studio_Pack {
 			}
 			$files[ $rel ] = $body;
 		}
-		$files['inc/core.php'] = file_get_contents( STORE_STUDIO_DIR . 'inc/core.php' );
+		foreach ( array( 'inc/core.php', 'inc/forms.php' ) as $rel ) {
+			$files[ $rel ] = file_get_contents( STORE_STUDIO_DIR . $rel );
+		}
 
 		$inner = wp_tempnam( 'theme' );
 		$zip   = new ZipArchive();
@@ -88,6 +90,9 @@ class Store_Studio_Pack {
 			return new WP_Error( 'zip', __( 'The download could not be written. Please try again.', 'store-studio' ) );
 		}
 		$zip->addFromString( $slug . '-pack/START-HERE.html', $guide );
+		foreach ( $this->tree( STORE_STUDIO_DIR . 'guide/' ) as $rel ) {
+			$zip->addFile( STORE_STUDIO_DIR . 'guide/' . $rel, $slug . '-pack/guide/' . $rel );
+		}
 		$zip->addFile( $inner, $slug . '-pack/' . $slug . '.zip' );
 		$zip->close();
 		wp_delete_file( $inner );

@@ -22,8 +22,9 @@ export interface WpConfig {
   /** Address of the folder holding this app's files. */
   app?: string;
   homeUrl?: string;
+  /** The page that runs the whole shop when another page builder draws the home page. */
   shopUrl?: string;
-  cartUrl?: string;
+  homeIsElsewhere?: boolean;
   design?: unknown;
   designId?: number;
   note?: string;

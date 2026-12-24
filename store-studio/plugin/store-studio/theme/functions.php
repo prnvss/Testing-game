@@ -4,6 +4,7 @@
 defined( 'ABSPATH' ) || exit;
 
 require_once get_template_directory() . '/inc/core.php';
+require_once get_template_directory() . '/inc/elementor.php';
 
 function store_studio_theme_core() {
 	static $core;
@@ -59,22 +60,12 @@ add_action(
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		$html = file_get_contents( get_template_directory() . '/app/store.html' );
-		preg_match_all( '/<link[^>]+rel="stylesheet"[^>]+href="\.?\/?([^"]+)"/', $html, $m );
-		foreach ( $m[1] as $i => $css ) {
-			wp_enqueue_style( 'store-fonts-' . $i, get_template_directory_uri() . '/app/' . $css, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
+		foreach ( store_studio_theme_core()->assets( 'store' )['styles'] as $i => $css ) {
+			wp_enqueue_style( 'store-fonts-' . $i, $css, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
 		}
 		wp_enqueue_style( 'store-theme', get_stylesheet_uri(), array(), wp_get_theme()->get( 'Version' ) );
 		$look  = store_studio_theme_design()['look'];
-		$fonts = array(
-			'instrument' => array( "'Instrument Sans Variable', Helvetica, Arial, sans-serif", 500 ),
-			'oxanium'    => array( "'Oxanium Variable', sans-serif", 800 ),
-			'outfit'     => array( "'Outfit Variable', sans-serif", 400 ),
-			'newsreader' => array( "'Newsreader Variable', Georgia, serif", 400 ),
-			'anton'      => array( "'Anton', Impact, sans-serif", 400 ),
-			'archivo'    => array( "'Archivo Variable', Arial, sans-serif", 700 ),
-			'inter'      => array( "-apple-system, 'Inter Variable', sans-serif", 650 ),
-		);
+		$fonts = store_studio_theme_schema()['fonts'];
 		$vars  = '';
 		foreach ( array( 'bg' => 'bg', 'surface' => 'surface', 'text' => 'text', 'muted' => 'muted', 'line' => 'line', 'accent' => 'accent', 'on' => 'onAccent' ) as $css => $key ) {
 			$c = sanitize_hex_color( isset( $look[ $key ] ) ? $look[ $key ] : '' );
@@ -83,7 +74,7 @@ add_action(
 		$display = isset( $fonts[ $look['display'] ] ) ? $fonts[ $look['display'] ] : $fonts['inter'];
 		$body    = isset( $fonts[ $look['body'] ] ) ? $fonts[ $look['body'] ] : $fonts['inter'];
 		$btn     = array( 'pill' => '99px', 'soft' => '6px', 'square' => '0px' );
-		$vars   .= '--ss-display:' . $display[0] . ';--ss-weight:' . $display[1] . ';--ss-body:' . $body[0] . ';--ss-radius:' . absint( $look['radius'] ) . 'px;--ss-btn:' . ( isset( $btn[ $look['button'] ] ) ? $btn[ $look['button'] ] : '6px' ) . ';';
+		$vars   .= '--ss-display:' . $display['stack'] . ';--ss-weight:' . (int) $display['weight'] . ';--ss-body:' . $body['stack'] . ';--ss-radius:' . absint( $look['radius'] ) . 'px;--ss-btn:' . ( isset( $btn[ $look['button'] ] ) ? $btn[ $look['button'] ] : '6px' ) . ';';
 		wp_add_inline_style( 'store-theme', ':root{' . $vars . '}' );
 	}
 );
@@ -114,9 +105,50 @@ add_action(
 	}
 );
 
+/** Google's ownership tag on the home page, and Analytics on every page. */
+add_action(
+	'wp_head',
+	function () {
+		$seo = Store_Studio_Core::seo( store_studio_theme_design() );
+		if ( $seo['verify'] && is_front_page() ) {
+			echo '<meta name="google-site-verification" content="' . esc_attr( $seo['verify'] ) . '">';
+		}
+		if ( $seo['analytics'] && ! current_user_can( 'edit_theme_options' ) ) {
+			echo '<script async src="https://www.googletagmanager.com/gtag/js?id=' . esc_attr( $seo['analytics'] ) . '"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","' . esc_js( $seo['analytics'] ) . '")</script>'; // phpcs:ignore WordPress.WP.EnqueuedResources
+		}
+	}
+);
+
+/** The home page when Elementor draws it still needs its search tags. */
+add_action(
+	'wp_head',
+	function () {
+		if ( is_front_page() && store_studio_theme_elementor_is_home() && ! Store_Studio_Core::has_seo_plugin() ) {
+			remove_action( 'wp_head', 'rel_canonical' );
+			echo store_studio_theme_core()->seo_tags( store_studio_theme_design(), home_url( '/' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	},
+	2
+);
+add_filter(
+	'pre_get_document_title',
+	function ( $title ) {
+		return '' === $title && is_front_page() && store_studio_theme_elementor_is_home() && ! Store_Studio_Core::has_seo_plugin() ? Store_Studio_Core::seo( store_studio_theme_design() )['title'] : $title;
+	}
+);
+
+/** The whole store, wherever the home page has gone. */
+function store_studio_theme_send() {
+	$else = store_studio_theme_elementor_is_home();
+	store_studio_theme_core()->send_store( store_studio_theme_design(), 0, home_url( '/' ), true, array( 'homeIsElsewhere' => $else ) );
+}
+
 add_action(
 	'template_redirect',
 	function () {
+		if ( isset( $_GET['store'] ) && is_front_page() ) { // phpcs:ignore WordPress.Security.NonceVerification
+			store_studio_theme_send();
+		}
 		if ( isset( $_GET['store_design'] ) && current_user_can( 'edit_theme_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$core = store_studio_theme_core();
 			$core->send( 'index', $core->config( array( 'mode' => 'theme', 'design' => $core->refresh( store_studio_theme_design() ) ) ) );
@@ -234,5 +266,9 @@ function store_studio_theme_setup() {
 	$step( $pays, 'Take payments', 'Turn on at least one way to pay, such as cards or bank transfer.', $woo ? $button( admin_url( 'admin.php?page=wc-settings&tab=checkout' ), 'Payment settings', ! $pays ) : '' );
 	$step( $zones > 0, 'Set up delivery', 'Add the places you send to and what it costs.', $woo ? $button( admin_url( 'admin.php?page=wc-settings&tab=shipping' ), 'Shipping settings', ! $zones ) : '' );
 	$step( (bool) get_option( store_studio_theme_option() ), 'Make it yours', 'Change words, photos, colours and sections in the same editor you designed it in.', $button( admin_url( 'themes.php?page=store-design' ), 'Open Store design' ) );
-	echo '</ol><p>Email sign-ups from your store are listed under Users, Email sign-ups.</p></div>';
+	$el = store_studio_theme_elementor_step();
+	$step( $el[0], 'Edit with Elementor', $el[1], $el[2] );
+	$step( (bool) get_option( Store_Studio_Forms::OPTION ), 'Check your emails', 'Booking requests and email sign-ups are kept under Bookings in the menu. Choose where notices go, write your replies and send yourself a test.', $button( admin_url( Store_Studio_Forms::MENU . '&page=ss-mail' ), 'Booking and email settings', false ) );
+	$step( '1' === (string) get_option( 'blog_public' ) && Store_Studio_Core::seo( $design )['verify'], 'Get found on Google', '1' === (string) get_option( 'blog_public' ) ? 'Fill in the SEO tab in Store design, then follow the Google chapter in START-HERE.html.' : 'Your site is telling search engines to stay away. Untick "Discourage search engines" under Settings, Reading when you are ready to open.', '1' === (string) get_option( 'blog_public' ) ? '' : $button( admin_url( 'options-reading.php' ), 'Reading settings', false ) );
+	echo '</ol></div>';
 }
