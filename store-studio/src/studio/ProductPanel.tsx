@@ -25,6 +25,7 @@ interface Props {design: Design; update: Update; selected: string; onSelect: (id
 export function ProductPanel({design, update, selected, onSelect}: Props) {
   const toast = useToast();
   const [options, setOptions] = useState<{id: string; text: string} | null>(null);
+  const [dots, setDots] = useState<{id: string; text: string} | null>(null);
   const [progress, setProgress] = useState('');
   const p = design.products.find(x => x.id === selected);
   const patch = (id: string, part: Partial<Product>, key = '') => update(d => ({...d, products: d.products.map(x => (x.id === id ? {...x, ...part} : x))}), key);
@@ -110,6 +111,16 @@ export function ProductPanel({design, update, selected, onSelect}: Props) {
           onChange={text => {
             setOptions({id: p.id, text});
             set({options: [...new Set(text.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 20), variations: undefined});
+          }}
+        />
+        <TextInput
+          label="Colour dots"
+          description="Colour codes separated by commas, such as #0a0a0a, #7c1f34. Shown on some product cards."
+          value={dots?.id === p.id ? dots.text : (p.swatches ?? []).join(', ')}
+          onBlur={() => setDots(null)}
+          onChange={text => {
+            setDots({id: p.id, text});
+            set({swatches: text.split(',').map(x => x.trim()).filter(x => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 8)});
           }}
         />
         <TextInput label="Brand" value={p.brand} onChange={brand => set({brand})} />

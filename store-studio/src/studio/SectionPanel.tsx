@@ -1,10 +1,7 @@
 import {useState} from 'react';
 import {ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, EyeOff, GripVertical, Plus, Trash2} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
-import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {Divider} from '@astryxdesign/core/Divider';
-import {Grid} from '@astryxdesign/core/Grid';
-import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {Icon} from '@astryxdesign/core/Icon';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Selector} from '@astryxdesign/core/Selector';
@@ -12,15 +9,15 @@ import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {uid, type Design, type Section, type Value} from '../model';
-import {defOf, FAMILIES, SECTIONS, styleOf} from '../storefront/sections';
-import {newSection} from '../templates';
+import {defOf, ENTRANCES, SCENES, styleOf} from '../storefront/sections';
+import {BlockLibrary} from './BlockLibrary';
 import {ColorField} from './ColorField';
 import {FieldInput} from './Fields';
 import type {Update} from './useDesign';
 
-interface Props {design: Design; update: Update; selected: string; onSelect: (id: string) => void}
+interface Props {design: Design; update: Update; selected: string; onSelect: (id: string) => void; onAdd: (type: string, variant: string) => void}
 
-export function SectionPanel({design, update, selected, onSelect}: Props) {
+export function SectionPanel({design, update, selected, onSelect, onAdd}: Props) {
   const [adding, setAdding] = useState(false);
   const [dragged, setDragged] = useState('');
   const section = design.sections.find(s => s.id === selected);
@@ -62,6 +59,9 @@ export function SectionPanel({design, update, selected, onSelect}: Props) {
           value={section.variant}
           onChange={v => patch(section.id, s => ({...s, variant: v}))}
         />
+        {SCENES.has(`${section.type}-${section.variant}`)
+          ? <Text type="supporting" color="secondary">This block plays as you scroll through it. Press Try it to see it move.</Text>
+          : <Selector label="How it arrives" options={ENTRANCES.map(([value, label]) => ({value, label}))} value={section.anim ?? ''} onChange={v => patch(section.id, s => ({...s, anim: v || undefined}))} />}
         <Divider />
         {def.fields.filter(f => !f.only || f.only.includes(section.variant)).map(f => (
           <FieldInput key={f.key} field={f} design={design} value={section.props[f.key] ?? def.defaults[f.key]} onChange={v => setProp(f.key, v)} />
@@ -78,22 +78,12 @@ export function SectionPanel({design, update, selected, onSelect}: Props) {
     );
   }
 
-  const add = (type: string, variant: string) => {
-    const s = newSection(type, variant);
-    update(d => {
-      const sections = [...d.sections];
-      const foot = sections.findIndex(x => x.type === 'footer');
-      const at = type === 'announcement' ? 0 : type === 'header' ? sections.findLastIndex(x => x.type === 'announcement') + 1 : foot < 0 ? sections.length : type === 'footer' ? sections.length : foot;
-      sections.splice(at, 0, s);
-      return {...d, sections};
-    });
-    setAdding(false);
-    onSelect(s.id);
-  };
+  if (adding) return <BlockLibrary onAdd={onAdd} onClose={() => setAdding(false)} />;
 
   return (
     <VStack gap={3}>
-      <Text type="supporting" color="secondary">Click a section to edit it. Drag to reorder.</Text>
+      <Button label="Add blocks" variant="primary" icon={<Icon icon={Plus} size="sm" />} onClick={() => setAdding(true)} />
+      <Text type="supporting" color="secondary">Click a section to edit it. Drag to reorder, here or on the page.</Text>
       <List>
         {design.sections.map((s, i) => (
           <ListItem
@@ -110,25 +100,6 @@ export function SectionPanel({design, update, selected, onSelect}: Props) {
           />
         ))}
       </List>
-      <Button label="Add section" variant="secondary" icon={<Icon icon={Plus} size="sm" />} onClick={() => setAdding(true)} />
-      {adding && <Dialog isOpen onOpenChange={setAdding} width={820} padding={4}>
-        <VStack gap={5}>
-          <DialogHeader title="Add a section" subtitle="Every style works with every other. Pick what suits, from any family." onOpenChange={setAdding} />
-          {SECTIONS.map(d => (
-            <VStack key={d.type} gap={2}>
-              <Heading level={4}>{d.label}</Heading>
-              <Text type="supporting" color="secondary">{d.hint}</Text>
-              <Grid columns={{minWidth: 210}} gap={2}>
-                {d.styles.map(st => (
-                  <ClickableCard key={st.id} label={`Add ${d.label}: ${st.label}`} padding={3} onClick={() => add(d.type, st.id)}>
-                    <VStack gap={0.5}><Text weight="semibold">{st.label}</Text><Text type="supporting" color="secondary">{`${st.family}: ${FAMILIES[st.family].toLowerCase()}`}</Text></VStack>
-                  </ClickableCard>
-                ))}
-              </Grid>
-            </VStack>
-          ))}
-        </VStack>
-      </Dialog>}
     </VStack>
   );
 }

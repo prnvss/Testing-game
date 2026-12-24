@@ -15,12 +15,14 @@ import {useToast} from '@astryxdesign/core/Toast';
 import {Toolbar} from '@astryxdesign/core/Toolbar';
 import {api, wp, type Saved} from '../api';
 import type {Design, Item} from '../model';
+import {addBlock, moveBlock, newId} from './blocks';
 import {Canvas} from './Canvas';
 import {storeDraft} from './drafts';
 import {Credits} from './Gallery';
 import {LookPanel} from './LookPanel';
 import {ProductPanel} from './ProductPanel';
 import {SectionPanel} from './SectionPanel';
+import {SeoPanel} from './SeoPanel';
 import {ShipDialog} from './ShipDialog';
 import {useDesign} from './useDesign';
 
@@ -94,6 +96,17 @@ export function Editor({initial, saved: savedAtStart, onExit}: {initial: Design;
   const onEdit = useCallback((id: string, path: string, text: string) => {
     update(d => editText(d, id, path, text));
   }, [update]);
+  const addSection = useCallback((type: string, variant: string, before?: string) => {
+    const id = newId();
+    update(d => addBlock(d, type, variant, id, before));
+    setSection(id);
+    setTab('sections');
+  }, [update]);
+  const onDropBlock = useCallback((what: string, before: string) => {
+    const [kind, value] = what.split(/:(.*)/s);
+    if (kind === 'move') update(d => moveBlock(d, value, before));
+    else addSection(...(value.split('/') as [string, string]), before);
+  }, [update, addSection]);
   const openProduct = useCallback((id: string) => {
     setProduct(id);
     setTab('products');
@@ -120,11 +133,13 @@ export function Editor({initial, saved: savedAtStart, onExit}: {initial: Design;
         <Tab value="sections" label="Sections" />
         <Tab value="products" label="Products" />
         <Tab value="look" label="Look" />
+        <Tab value="seo" label="SEO" />
       </TabList>
       <Section variant="transparent" padding={4}>
-        {tab === 'sections' && <SectionPanel design={design} update={update} selected={section} onSelect={setSection} />}
+        {tab === 'sections' && <SectionPanel design={design} update={update} selected={section} onSelect={setSection} onAdd={addSection} />}
         {tab === 'products' && <ProductPanel design={design} update={update} selected={product} onSelect={setProduct} />}
-        {tab === 'look' && <LookPanel design={design} update={update} />}
+        {tab === 'look' && <LookPanel design={design} update={update} onPlay={() => {setPanelOpen(false); setTrying(true);}} />}
+        {tab === 'seo' && <SeoPanel design={design} update={update} />}
       </Section>
     </VStack>
   );
@@ -159,7 +174,7 @@ export function Editor({initial, saved: savedAtStart, onExit}: {initial: Design;
         start={isMobile || trying ? undefined : <LayoutPanel hasDivider padding={0} width={360} isScrollable label="Edit your store">{panel}</LayoutPanel>}
         content={
           <LayoutContent padding={isMobile ? 0 : 4} isScrollable={false} style={{background: 'var(--color-background-muted)'}}>
-            <Canvas design={design} edit={!trying} selected={section} width={isMobile ? '100%' : WIDTHS[viewport]} onSelect={pickSection} onEdit={onEdit} onOpenProduct={openProduct} />
+            <Canvas design={design} edit={!trying} selected={section} width={isMobile ? '100%' : WIDTHS[viewport]} onSelect={pickSection} onEdit={onEdit} onOpenProduct={openProduct} onDropBlock={onDropBlock} />
           </LayoutContent>
         }
         footer={isMobile ? undefined : <LayoutFooter hasDivider padding={2}><Credits /></LayoutFooter>}

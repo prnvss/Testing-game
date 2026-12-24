@@ -1,3 +1,6 @@
+import {Play} from 'lucide-react';
+import {Button} from '@astryxdesign/core/Button';
+import {Icon} from '@astryxdesign/core/Icon';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Heading, Text} from '@astryxdesign/core/Text';
@@ -9,7 +12,7 @@ import {Slider} from '@astryxdesign/core/Slider';
 import {Switch} from '@astryxdesign/core/Switch';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {wp} from '../api';
-import {FONTS, type Design, type Look} from '../model';
+import {FONTS, MOTION, type Design, type Look, type Motion} from '../model';
 import {LOOKS} from '../templates';
 import {ColorField} from './ColorField';
 import type {Update} from './useDesign';
@@ -26,8 +29,13 @@ function contrast(a: string, b: string) {
   return (x + 0.05) / (y + 0.05);
 }
 
-export function LookPanel({design, update}: {design: Design; update: Update}) {
+const HOVERS = [['', 'Match the style'], ['none', 'Nothing'], ['zoom', 'Photos zoom in'], ['lift', 'Cards lift'], ['tilt', 'Cards tilt towards the pointer'], ['morph', 'Photos morph into a soft shape'], ['shine', 'A shine sweeps across']];
+const INTROS = [['none', 'Straight in'], ['wipe', 'Colour wipe with your name'], ['curtain', 'Curtains open']];
+
+export function LookPanel({design, update, onPlay}: {design: Design; update: Update; onPlay: () => void}) {
   const l = design.look;
+  const mo = {...MOTION, ...design.motion};
+  const move = (part: Partial<Motion>) => update(d => ({...d, motion: {...MOTION, ...d.motion, ...part}}), `motion.${Object.keys(part)[0]}`);
   const set = (part: Partial<Look>) => update(d => ({...d, look: {...d.look, ...part}}), `look.${Object.keys(part)[0]}`);
   const fonts = Object.entries(FONTS).map(([value, f]) => ({value, label: f.label}));
   const weak = contrast(l.text, l.bg) < 4.5 ? 'Text is hard to read on the page colour.' : contrast(l.onAccent, l.accent) < 4.5 ? 'Button text is hard to read on the button colour.' : '';
@@ -61,6 +69,17 @@ export function LookPanel({design, update}: {design: Design; update: Update}) {
         <SegmentedControlItem value="soft" label="Soft" />
         <SegmentedControlItem value="pill" label="Pill" />
       </SegmentedControl>
+      <Heading level={4}>Motion</Heading>
+      <SegmentedControl label="How much moves" layout="fill" value={mo.level} onChange={v => move({level: v as Motion['level']})}>
+        <SegmentedControlItem value="off" label="None" />
+        <SegmentedControlItem value="calm" label="Calm" />
+        <SegmentedControlItem value="full" label="Full" />
+      </SegmentedControl>
+      <Text type="supporting" color="secondary">Calm keeps the entrances and drops the scroll scenes. Visitors who ask their device for less motion always get none.</Text>
+      <Selector label="When you point at something" options={HOVERS.map(([value, label]) => ({value, label}))} value={mo.hover} onChange={v => move({hover: v as Motion['hover']})} />
+      <Selector label="Opening" options={INTROS.map(([value, label]) => ({value, label}))} value={mo.intro} onChange={v => move({intro: v as Motion['intro']})} />
+      <Switch label="Round pointer" value={mo.cursor} onChange={cursor => move({cursor})} />
+      <HStack><Button label="Play it as a visitor" variant="secondary" size="sm" icon={<Icon icon={Play} size="sm" />} onClick={onPlay} /></HStack>
     </VStack>
   );
 }

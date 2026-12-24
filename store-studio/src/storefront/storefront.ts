@@ -1,6 +1,10 @@
-import css from './storefront.css?inline';
-import {categoriesOf, money, type Design, type Product, type Variation} from '../model';
+import base from './storefront.css?inline';
+import scenes from './scenes.css?inline';
+import {categoriesOf, money, MOTION, type Design, type Product, type Variation} from '../model';
 import {cardOf, esc, go, icon, lookVars, pic, pickProducts, price, productCard, sectionHtml, stars, type Ctx, type UiState} from './render';
+import {Motion} from './motion';
+
+const css = base + scenes;
 
 export interface Line {id: string; option: string; variation?: number; qty: number; price: number}
 export interface Options {
@@ -12,12 +16,25 @@ export interface Options {
   onEdit?: (sectionId: string, path: string, text: string) => void;
   onOpenProduct?: (productId: string) => void;
   onSubscribe?: (email: string) => Promise<void>;
+  /** Sends a booking request; rejects with a message to show. */
+  onBooking?: (data: Record<string, string>) => Promise<void>;
+  /** One block on someone else's page (Elementor): it grows with its content and the window scrolls. */
+  block?: boolean;
+  /** Called before a view opens here. Return true to handle it yourself. */
+  onNavigate?: (view: string) => boolean;
+  /** Keep the address bar in step, so Back works and pages can be linked. */
+  route?: boolean;
+  /** Something was dropped between blocks: `what` is `new:type/style` or `move:id`; `before` is a block id, or '' for the end. */
+  onDropBlock?: (what: string, before: string) => void;
   /** Hands linked products to WooCommerce; resolves to the checkout URL. */
   onCheckout?: (lines: {product: Product; line: Line}[]) => Promise<string>;
 }
 type Panel = '' | 'bag' | 'search' | 'menu' | 'wishlist';
 
+/** Marks a drag as one of ours. */
+export const DRAG = 'text/x-store-block';
 const FREE_SHIPPING = 75;
+const KNOWN = /^(home|shop|checkout|product:.+|shop:.+|thanks:.+)$/;
 
 export class Storefront {
   private root: ShadowRoot;
@@ -40,15 +57,22 @@ export class Storefront {
   private timer = 0;
   private toastTimer = 0;
   private editingText = false;
+  private motion: Motion;
 
   constructor(host: HTMLElement, design: Design, opts: Options = {}) {
     this.design = design;
     this.opts = opts;
     this.root = host.shadowRoot ?? host.attachShadow({mode: 'open'});
-    this.root.innerHTML = `<style>${css}</style><div class="ss"><main class="page"></main></div><div class="over"></div><div class="toast" role="status"></div>`;
+    this.root.innerHTML = `<style>${css}</style><div class="ss${opts.block ? ' block' : ''}"><main class="page"></main></div><div class="over"></div><div class="toast" role="status"></div>`;
     this.scroller = this.root.querySelector('.ss')!;
     this.page = this.root.querySelector('.page')!;
     this.overlay = this.root.querySelector('.over')!;
+    this.motion = new Motion(this.scroller, this.page, this.root, opts.block);
+    if (opts.block) window.addEventListener('store-studio-bag', this.onBag);
+    if (opts.route) {
+      this.view = this.fromHash();
+      window.addEventListener('popstate', this.onPop);
+    }
     this.load();
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('change', this.onChange);
@@ -58,15 +82,24 @@ export class Storefront {
     this.root.addEventListener('focusin', () => {this.editingText = !!(this.root.activeElement as HTMLElement | null)?.isContentEditable;});
     this.root.addEventListener('focusout', this.onBlur);
     this.root.addEventListener('dblclick', this.onDouble);
+    this.root.addEventListener('dragstart', this.onGrab);
+    this.root.addEventListener('dragover', this.onOver);
+    this.root.addEventListener('dragleave', this.onLeave);
+    this.root.addEventListener('drop', this.onDrop);
+    this.root.addEventListener('dragend', this.clearDrop);
     this.scroller.addEventListener('scroll', this.onRailScroll, {passive: true, capture: true});
     this.timer = window.setInterval(this.tick, 5000);
     this.render();
+    if (this.view === 'home') this.motion.intro(design.name);
   }
 
   destroy() {
+    this.motion.destroy();
+    window.removeEventListener('store-studio-bag', this.onBag);
+    window.removeEventListener('popstate', this.onPop);
     window.clearInterval(this.timer);
     window.clearTimeout(this.toastTimer);
-    for (const [k, f] of [['click', this.onClick], ['change', this.onChange], ['input', this.onInput], ['submit', this.onSubmit], ['keydown', this.onKey], ['focusout', this.onBlur], ['dblclick', this.onDouble]] as [string, EventListener][]) this.root.removeEventListener(k, f);
+    for (const [k, f] of [['click', this.onClick], ['change', this.onChange], ['input', this.onInput], ['submit', this.onSubmit], ['keydown', this.onKey], ['focusout', this.onBlur], ['dblclick', this.onDouble], ['dragstart', this.onGrab], ['dragover', this.onOver], ['dragleave', this.onLeave], ['drop', this.onDrop], ['dragend', this.clearDrop]] as [string, EventListener][]) this.root.removeEventListener(k, f);
     this.root.innerHTML = '';
   }
 
@@ -83,8 +116,11 @@ export class Storefront {
       if (this.opts.edit) this.view = 'home';
       this.cache.clear();
       this.drawn = '';
+      // Trying it out starts the way a visitor would.
+      if (!this.opts.edit) this.scroller.scrollTop = 0;
     }
     this.render();
+    if (was && !this.opts.edit) this.motion.intro(this.design.name);
   }
   select(id: string, scroll = false) {
     this.selected = id;
@@ -110,7 +146,24 @@ export class Storefront {
     try {
       localStorage.setItem(this.opts.storageKey, JSON.stringify({bag: this.bag, wish: [...this.wish]}));
     } catch { /* storage may be blocked */ }
+    if (this.opts.block) window.dispatchEvent(new Event('store-studio-bag'));
   }
+  /** Blocks on one page share a bag. */
+  private onBag = () => {
+    const was = JSON.stringify([this.bag, [...this.wish]]);
+    this.load();
+    if (was !== JSON.stringify([this.bag, [...this.wish]])) this.render();
+  };
+  private fromHash() {
+    const v = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    return KNOWN.test(v) && !v.startsWith('thanks') ? v : 'home';
+  }
+  private onPop = () => {
+    this.view = this.fromHash();
+    this.panel = '';
+    this.render();
+    this.scroller.scrollTop = 0;
+  };
   private product(id: string) {
     return this.design.products.find(p => p.id === id);
   }
@@ -132,6 +185,7 @@ export class Storefront {
     const vars = lookVars(d);
     this.scroller.setAttribute('style', vars);
     this.overlay.setAttribute('style', vars);
+    this.motion.configure({...MOTION, ...d.motion, edit: c.edit});
     const visible = d.sections.filter(s => !s.hidden);
     const blocks = this.view === 'home'
       ? visible.map(s => ({key: s.id, html: sectionHtml(s, c)}))
@@ -159,10 +213,22 @@ export class Storefront {
       });
     }
     if (c.edit) {
+      this.page.querySelectorAll<HTMLElement>('.s').forEach(n => {
+        if (n.querySelector(':scope > .grip')) return;
+        const g = document.createElement('button');
+        g.type = 'button';
+        g.className = 'grip';
+        g.draggable = true;
+        g.title = 'Drag to move this block';
+        g.setAttribute('aria-label', 'Drag to move this block');
+        g.innerHTML = icon('drag');
+        n.append(g);
+      });
       this.page.querySelectorAll<HTMLElement>('[data-edit]').forEach(n => {n.contentEditable = 'plaintext-only';});
       this.select(this.selected);
     }
     this.page.querySelectorAll<HTMLElement>('.rail').forEach(r => this.markRail(r));
+    this.motion.refresh();
     this.renderPanel();
   }
 
@@ -268,8 +334,10 @@ export class Storefront {
     this.toastTimer = window.setTimeout(() => t.classList.remove('on'), 2600);
   }
   go(to: string) {
-    const known = /^(home|shop|checkout|product:.+|shop:.+|thanks:.+)$/.test(to);
-    this.view = known ? to : 'home';
+    const view = KNOWN.test(to) ? to : 'home';
+    if (this.opts.onNavigate?.(view)) return;
+    this.view = view;
+    if (this.opts.route) history.pushState(null, '', view === 'home' ? location.pathname + location.search : `#/${encodeURIComponent(view).replace(/%3A/g, ':')}`);
     this.panel = '';
     this.render();
     this.scroller.scrollTop = 0;
@@ -313,7 +381,7 @@ export class Storefront {
     const el = target.closest<HTMLElement>('[data-act]');
     const act = el?.dataset.act ?? '';
     const sid = target.closest<HTMLElement>('[data-sid]')?.dataset.sid ?? '';
-    const local = ['tab', 'cols', 'sort', 'slide', 'dot', 'hold', 'rail'];
+    const local = ['tab', 'cols', 'sort', 'slide', 'dot', 'hold', 'rail', 'spot', 'spin'];
     if (this.opts.edit) {
       if (sid) {
         this.select(sid);
@@ -322,7 +390,7 @@ export class Storefront {
       if (target.closest('a')) ev.preventDefault();
       if (!local.includes(act)) return;
     }
-    if (!el) return;
+    if (!el || (act === 'go' && el.closest('.drag'))) return;
     const data = el.dataset;
     const ui = (this.ui[sid] ??= {});
     const count = () => {
@@ -332,6 +400,9 @@ export class Storefront {
     switch (act) {
       case 'go': return this.go(data.to ?? 'home');
       case 'add': return this.add(data.id ?? '');
+      case 'size': this.option[data.id ?? ''] = data.option ?? ''; return this.add(data.id ?? '');
+      case 'spot': ui.spot = ui.spot === Number(data.n) ? -1 : Number(data.n); return this.render();
+      case 'spin': return this.motion.spin(el, Number(data.dir));
       case 'wish': {
         const id = data.id ?? '';
         if (!this.wish.delete(id)) this.wish.add(id);
@@ -387,6 +458,24 @@ export class Storefront {
       this.save();
       return this.go(`thanks:#${Math.floor(1000 + Math.random() * 9000)}`);
     }
+    if (form.dataset.act === 'booking') {
+      const data = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v)]));
+      const btn = form.querySelector<HTMLButtonElement>('.btn')!;
+      const done = (text: string) => {
+        const p = document.createElement('p');
+        p.className = 'sent';
+        p.setAttribute('role', 'status');
+        p.textContent = text;
+        form.replaceWith(p);
+      };
+      if (!this.opts.onBooking) return done('Thank you. This is a demo, so nothing was sent. On your site this emails you and your customer.');
+      btn.disabled = true;
+      this.opts.onBooking(data).then(() => done('Thank you. Your request is in. Check your email for the details.'), e => {
+        btn.disabled = false;
+        this.toast(e instanceof Error ? e.message : 'That did not go through. Please try again.');
+      });
+      return;
+    }
     if (form.dataset.act === 'subscribe') {
       const email = form.querySelector('input')!.value;
       if (!this.opts.onSubscribe) {
@@ -424,6 +513,53 @@ export class Storefront {
     if (!this.opts.edit) return;
     const id = (ev.target as HTMLElement).closest<HTMLElement>('[data-product]')?.dataset.product;
     if (id) this.opts.onOpenProduct?.(id);
+  };
+  // ---- dragging blocks ---------------------------------------------------
+  private onGrab = (ev: Event) => {
+    const e = ev as DragEvent, grip = (e.target as HTMLElement).closest?.<HTMLElement>('.grip');
+    const sid = grip?.closest<HTMLElement>('[data-sid]')?.dataset.sid;
+    if (!this.opts.edit || !sid || !e.dataTransfer) return ev.preventDefault();
+    e.dataTransfer.setData(DRAG, `move:${sid}`);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+  /** The gap nearest the pointer. A block taller than the screen counts by the part you can see. */
+  private gapAt(y: number) {
+    const box = this.scroller.getBoundingClientRect();
+    const list = [...this.page.querySelectorAll<HTMLElement>('.s')];
+    for (const n of list) {
+      const r = n.getBoundingClientRect();
+      const top = Math.max(box.top, r.top), bottom = Math.min(box.bottom, r.bottom);
+      if (bottom > top && y < (top + bottom) / 2) return {before: n.dataset.sid ?? '', y: r.top - box.top};
+    }
+    return {before: '', y: (list.at(-1)?.getBoundingClientRect().bottom ?? box.top) - box.top};
+  }
+  private onOver = (ev: Event) => {
+    const e = ev as DragEvent;
+    if (!this.opts.edit || !e.dataTransfer?.types.includes(DRAG)) return;
+    e.preventDefault();
+    if (this.view !== 'home') this.go('home');
+    const box = this.scroller.getBoundingClientRect(), gap = this.gapAt(e.clientY);
+    const edge = 70, near = e.clientY < box.top + edge ? -18 : e.clientY > box.bottom - edge ? 18 : 0;
+    if (near) this.scroller.scrollTop += near;
+    let bar = this.root.querySelector<HTMLElement>('.drop');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'drop';
+      bar.innerHTML = '<span>Drop here</span>';
+      this.root.append(bar);
+    }
+    bar.style.top = `${Math.max(3, Math.min(box.height - 5, gap.y))}px`;
+  };
+  private onLeave = (ev: Event) => {
+    if (!(ev as DragEvent).relatedTarget) this.clearDrop();
+  };
+  private clearDrop = () => this.root.querySelector('.drop')?.remove();
+  private onDrop = (ev: Event) => {
+    const e = ev as DragEvent, what = e.dataTransfer?.getData(DRAG);
+    this.clearDrop();
+    if (!this.opts.edit || !what) return;
+    e.preventDefault();
+    this.opts.onDropBlock?.(what, this.gapAt(e.clientY).before);
   };
   private onRailScroll = (ev: Event) => {
     const el = ev.target as HTMLElement;

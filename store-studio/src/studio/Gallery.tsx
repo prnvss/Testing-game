@@ -8,6 +8,7 @@ import {Link} from '@astryxdesign/core/Link';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import type {Design} from '../model';
+import {appUrl} from '../media';
 import {blankDesign, TEMPLATES} from '../templates';
 
 export function Gallery({draft, onPick}: {draft: string; onPick: (d: Design | null) => void}) {
@@ -20,7 +21,7 @@ export function Gallery({draft, onPick}: {draft: string; onPick: (d: Design | nu
           <VStack gap={8} paddingBlock={6}>
             <VStack gap={4} maxWidth={720}>
               <Heading level={1} type="display-1">Build a store you would shop at.</Heading>
-              <Text type="large" color="secondary">Pick a starting point, swap any block for one from another style, add your products, and take it to WordPress.</Text>
+              <Text type="large" color="secondary">Pick a starting point, drag in blocks from any other style, add your products, and take it to WordPress.</Text>
               <HStack gap={2} wrap="wrap">
                 {draft && <Button label={`Continue ${draft}`} variant="primary" onClick={() => onPick(null)} />}
                 <Button label="Start nearly empty" variant="secondary" onClick={() => onPick(blankDesign())} />
@@ -30,7 +31,7 @@ export function Gallery({draft, onPick}: {draft: string; onPick: (d: Design | nu
               {TEMPLATES.map(t => (
                 <ClickableCard key={t.id} label={`Start with ${t.name}`} padding={0} onClick={() => onPick(t.make())}>
                   <VStack>
-                    <AspectRatio ratio={4 / 3}><img src={`./previews/${t.id}.jpg`} alt={`${t.name} template`} style={{objectPosition: 'top'}} /></AspectRatio>
+                    <AspectRatio ratio={4 / 3}><img src={appUrl(`previews/${t.id}.jpg`)} alt={`${t.name} template`} style={{objectPosition: 'top'}} /></AspectRatio>
                     <VStack gap={1} padding={4}>
                       <Heading level={3}>{t.name}</Heading>
                       <Text>{t.blurb}</Text>
@@ -56,7 +57,7 @@ export function Credits() {
         Sample photography: <Link href="https://www.pexels.com/license/" target="_blank" type="supporting">Pexels photographers</Link>. Sample apparel: <Link href="https://github.com/medusajs/medusa" target="_blank" type="supporting">Medusa demo store</Link>.
       </Text>
       <Text type="supporting" color="secondary">
-        Layouts inspired by Rhode, Mecca, Culture Kings, Stripe and Apple. Not affiliated with any of them; sample brands and prices are made up.
+        Layouts inspired by Rhode, Mecca, Culture Kings, Stripe, Apple, Princess Polly, LEGO, danilodemarco.com and codeofsagar. Not affiliated with any of them; sample brands and prices are made up.
       </Text>
     </HStack>
   );

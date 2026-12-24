@@ -12,6 +12,7 @@ interface Props {
   onSelect: (id: string) => void;
   onEdit: (id: string, path: string, text: string) => void;
   onOpenProduct: (id: string) => void;
+  onDropBlock: (what: string, before: string) => void;
 }
 
 /** Hosts the same storefront that is published, so what you edit is what ships. */
@@ -30,6 +31,7 @@ export function Canvas({design, edit, selected, width, ...handlers}: Props) {
       onSelect: id => {fromCanvas.current = id; live.current.onSelect(id);},
       onEdit: (...a) => live.current.onEdit(...a),
       onOpenProduct: id => live.current.onOpenProduct(id),
+      onDropBlock: (...a) => live.current.onDropBlock(...a),
     });
     store.current = s;
     return () => {s.destroy(); store.current = null;};

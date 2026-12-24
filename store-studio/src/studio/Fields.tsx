@@ -12,6 +12,7 @@ import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {categoriesOf, type Design, type Item, type Value} from '../model';
 import type {Field} from '../storefront/sections';
+import {ColorField} from './ColorField';
 import {ImageField} from './ImageField';
 import {LinkField} from './LinkField';
 
@@ -28,6 +29,7 @@ export function FieldInput({field, value, design, onChange}: Props) {
     case 'number': return <NumberInput label={label} min={1} max={48} isIntegerOnly value={Number(value) || 8} onChange={onChange} />;
     case 'choice': return <Selector label={label} options={(field.choices ?? []).map(([v, l]) => ({value: v, label: l}))} value={text || field.choices?.[0][0] || ''} onChange={onChange} />;
     case 'category': return <Selector label={label} options={[{value: '*', label: 'Everything'}, ...categoriesOf(design).map(c => ({value: c, label: c}))]} value={text || '*'} onChange={v => onChange(v === '*' ? '' : v)} />;
+    case 'color': return <ColorField label={label} value={text} onChange={onChange} />;
     case 'list': return <ListField field={field} value={value} design={design} onChange={onChange} />;
     default: return <TextInput label={label} value={text} onChange={onChange} />;
   }

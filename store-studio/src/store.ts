@@ -11,6 +11,8 @@ const design: Design = parseDesign(wp?.design) ?? (TEMPLATES.find(t => t.id === 
 document.title = design.name;
 
 new Storefront(host, design, {
+  route: true,
+  onBooking: wp && api.book,
   storageKey: `store-studio-bag-${wp?.designId ?? design.template}`,
   note: wp?.note,
   onSubscribe: wp && api.subscribe,

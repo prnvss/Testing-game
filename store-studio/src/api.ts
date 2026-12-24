@@ -19,6 +19,11 @@ export interface WpConfig {
   checkoutUrl: string;
   adminUrl: string;
   currency: string;
+  /** Address of the folder holding this app's files. */
+  app?: string;
+  homeUrl?: string;
+  shopUrl?: string;
+  cartUrl?: string;
   design?: unknown;
   designId?: number;
   note?: string;
@@ -47,5 +52,6 @@ export const api = {
   pushProduct: (product: Product) => post<Product>('products', {product}),
   upload: (data: string, name: string) => post<{url: string}>('media', {data, name}),
   subscribe: async (email: string) => {await post<{ok: true}>('subscribe', {email});},
+  book: async (data: Record<string, string>) => {await post<{ok: true}>('booking', data);},
   themeUrl: (at: Saved) => `${wp!.buyUrl}${wp!.buyUrl.includes('?') ? '&' : '?'}${wp!.freeTheme ? 'store_studio_free' : 'store_studio_buy'}=${at.id}&key=${encodeURIComponent(at.key)}`,
 };
