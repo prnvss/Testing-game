@@ -1,0 +1,44 @@
+# Store Studio
+
+A sandbox where business owners design their own online store by mixing blocks from five styles, edit products, and take the result to WordPress as a theme.
+
+## Put it on your WordPress site
+
+1. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin** and choose `release/store-studio.zip`. Activate it.
+2. Open **Store Studio** in the menu and select **Create the page**, or add `[store_studio]` to a page of your own. `[store_studio height="900px"]` changes its height.
+3. Install and activate WooCommerce if you want real products and checkout.
+
+## Free now, paid later
+
+Theme downloads are **free by default**, so you can test. Anyone who can open the sandbox page can download, so keep the page private if that matters.
+
+To start charging: **Store Studio → Charge for the theme download**, set the price, save. WooCommerce must be active with an online payment method. From then on:
+
+- the free link stops working straight away;
+- the download and guide open only for a paid order, from the order page, the customer's account and their email;
+- unpaid, on-hold, cash-on-delivery and refunded orders stay locked;
+- every design has its own copy frozen at purchase, so later edits do not change what was bought.
+
+## What a buyer gets
+
+A zip with `START-HERE.html` (a step-by-step guide) and an installable theme. The theme has the same editor under **Appearance → Store design**, and **Appearance → Store setup**, which loads the products into WooCommerce with one click.
+
+## WooCommerce
+
+Shop managers can save sandbox products to WooCommerce and bring existing ones in. Linked products show live price, stock and options. Published stores hand the bag to the normal WooCommerce checkout. Visitors who are not shop managers can only bring products in.
+
+## Developing
+
+```bash
+npm run studio:dev
+```
+
+`studio:build` builds the app into the plugin; `studio:package` also makes the zip. Thumbnails: `node store-studio/scripts/previews.mjs` while the dev server runs.
+
+- `src/storefront/` draws a store from a design. The editor, published pages and sold themes all use it.
+- `src/studio/` is the editor. `src/templates.ts` has the ready-made stores.
+- `plugin/store-studio/` is the plugin. `inc/core.php` is also copied into each theme; `theme/` and `guide.html` are what buyers receive.
+
+## Image credits
+
+Sample photos: Pexels photographers, under the [Pexels licence](https://www.pexels.com/license/). Sample apparel: [Medusa](https://github.com/medusajs/medusa) demo store. Stores credit them in the footer while sample photos are in use. The photo set came without photographer names, so individuals are not credited.

@@ -1,0 +1,32 @@
+/*
+Theme Name: {{NAME}}
+Description: Your store, designed in Store Studio. Edit it under Appearance, Store design.
+Version: {{VERSION}}
+Requires at least: 6.4
+Requires PHP: 7.4
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: {{SLUG}}
+*/
+
+/* The home page is drawn by the design. These styles dress WordPress and WooCommerce pages to match. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--ss-bg); color: var(--ss-text); font: 400 17px/1.55 var(--ss-body); }
+a { color: inherit; text-underline-offset: 4px; }
+h1, h2, h3, h4 { font-family: var(--ss-display); font-weight: var(--ss-weight); line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(34px, 5vw, 60px); margin: 0 0 32px; }
+img { max-width: 100%; height: auto; }
+.ss-top { display: flex; align-items: center; gap: 28px; padding: 20px clamp(16px, 4vw, 72px); border-bottom: 1px solid var(--ss-line); flex-wrap: wrap; }
+.ss-top a { text-decoration: none; }
+.ss-top a:hover { text-decoration: underline; }
+.ss-logo { font: var(--ss-weight) 28px/1 var(--ss-display); margin-right: auto; }
+.ss-main { max-width: 1240px; margin: 0 auto; padding: clamp(28px, 5vw, 72px) clamp(16px, 4vw, 40px); min-height: 60vh; }
+.ss-foot { background: var(--ss-surface); padding: 36px clamp(16px, 4vw, 72px); font-size: 14px; color: var(--ss-muted); }
+.button, .wp-element-button, button.single_add_to_cart_button, .wc-block-components-button:not(.is-link) { background: var(--ss-accent) !important; color: var(--ss-on) !important; border: 0; border-radius: var(--ss-btn) !important; padding: 14px 26px !important; font: 550 16px/1.2 var(--ss-body) !important; text-decoration: none; cursor: pointer; display: inline-block; }
+.button:hover, .wp-element-button:hover { filter: brightness(1.12); }
+input.input-text, textarea, select { font: inherit; color: inherit; background: var(--ss-bg); border: 1px solid var(--ss-line); border-radius: min(var(--ss-radius), 10px); padding: 12px; max-width: 100%; }
+.woocommerce ul.products li.product img { border-radius: var(--ss-radius); }
+.woocommerce ul.products li.product .price, .woocommerce div.product p.price, .woocommerce div.product span.price { color: inherit; font-size: 1em; }
+.woocommerce ul.products li.product .woocommerce-loop-product__title { font-size: 1.15em; }
+.woocommerce span.onsale { background: var(--ss-accent); color: var(--ss-on); border-radius: var(--ss-btn); min-height: 0; min-width: 0; line-height: 1; padding: 8px 12px; }
+:focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 3px; }

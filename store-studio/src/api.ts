@@ -1,0 +1,51 @@
+import type {Design, Product} from './model';
+
+/** Injected by WordPress; absent when the studio runs as a plain static page. */
+export interface WpConfig {
+  mode: 'sandbox' | 'theme' | 'site';
+  rest: string;
+  nonce: string;
+  storeApi: string;
+  storeNonce: string;
+  woo: boolean;
+  canEditProducts: boolean;
+  canPublish: boolean;
+  canUpload: boolean;
+  loggedIn: boolean;
+  priceLabel: string;
+  sellingTheme: boolean;
+  freeTheme: boolean;
+  buyUrl: string;
+  checkoutUrl: string;
+  adminUrl: string;
+  currency: string;
+  design?: unknown;
+  designId?: number;
+  note?: string;
+}
+declare global {
+  interface Window {StoreStudio?: WpConfig}
+}
+export const wp = window.StoreStudio;
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!wp) throw new Error('This needs the WordPress plugin.');
+  const res = await fetch(wp.rest + path, {...init, credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-WP-Nonce': wp.nonce, ...init.headers}});
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message || `The server answered with an error (${res.status}).`);
+  return body as T;
+}
+const post = <T,>(path: string, data: unknown) => call<T>(path, {method: 'POST', body: JSON.stringify(data)});
+
+export interface Saved {id: number; key: string}
+
+export const api = {
+  save: (design: Design, at: Saved | null) => post<Saved>('designs', {design, id: at?.id ?? 0, key: at?.key ?? ''}),
+  publish: (at: Saved) => post<{url: string}>(`designs/${at.id}/publish`, {key: at.key}),
+  saveTheme: (design: Design) => post<{ok: true}>('theme-design', {design}),
+  wooProducts: () => call<Product[]>('products'),
+  pushProduct: (product: Product) => post<Product>('products', {product}),
+  upload: (data: string, name: string) => post<{url: string}>('media', {data, name}),
+  subscribe: async (email: string) => {await post<{ok: true}>('subscribe', {email});},
+  themeUrl: (at: Saved) => `${wp!.buyUrl}${wp!.buyUrl.includes('?') ? '&' : '?'}${wp!.freeTheme ? 'store_studio_free' : 'store_studio_buy'}=${at.id}&key=${encodeURIComponent(at.key)}`,
+};

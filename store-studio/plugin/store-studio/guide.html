@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up {{NAME}}</title>
+<style>
+	:root { --ink: #1a1a18; --quiet: #63625c; --line: #dcdad2; --mark: #ffe9a8; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: #fff; color: var(--ink); font: 18px/1.6 Georgia, 'Times New Roman', serif; }
+	main { max-width: 44rem; margin: 0 auto; padding: 4rem 1.25rem 6rem; }
+	h1, h2 { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
+	h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 0 0 1rem; }
+	h2 { font-size: 1.6rem; margin: 3.5rem 0 .75rem; padding-top: 1.5rem; border-top: 2px solid var(--ink); }
+	li { margin: .5rem 0; padding-left: .25rem; }
+	b { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: .94em; }
+	code { background: var(--mark); padding: .1em .35em; font-size: .9em; }
+	.lead { font-size: 1.2rem; color: var(--quiet); }
+	.note { border: 1px solid var(--line); padding: 1rem 1.25rem; }
+	a { color: inherit; }
+	@media print { main { padding: 0; } h2 { break-after: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Set up {{NAME}}</h1>
+<p class="lead">From this folder to your first sale. Follow the steps in order. No code needed.</p>
+
+<h2>Before you start</h2>
+<ul>
+	<li>You need a WordPress site that lets you upload themes. Any normal web host works. On WordPress.com you need a plan that allows custom themes and plugins.</li>
+	<li>You need to be able to sign in as an <b>Administrator</b>.</li>
+	<li>WordPress 6.4 or newer and PHP 7.4 or newer. Your host can update both. The current WooCommerce may ask for something newer still, and will tell you if so.</li>
+	<li>Already have a live site? Make a backup first. A new theme changes how the whole site looks.</li>
+</ul>
+
+<h2>Step 1: Install your theme</h2>
+<ol>
+	<li>Sign in to WordPress. The address is usually your site followed by <code>/wp-admin</code>.</li>
+	<li>Go to <b>Appearance &rarr; Themes</b>, then <b>Add New Theme</b>, then <b>Upload Theme</b>.</li>
+	<li>Choose <code>{{ZIP}}</code>. It is in the same folder as this guide. Do not unzip it.</li>
+	<li>Select <b>Install Now</b>, then <b>Activate</b>.</li>
+	<li>The <b>Store setup</b> screen opens. It tracks the remaining steps. You can return to it under <b>Appearance &rarr; Store setup</b>.</li>
+</ol>
+<p class="note">Visit your site now. The home page already shows your design. Checkout is a demo until you finish step 3.</p>
+
+<h2>Step 2: Install WooCommerce</h2>
+<ol>
+	<li>Go to <b>Plugins &rarr; Add New Plugin</b> and search for <b>WooCommerce</b>. It is free.</li>
+	<li>Select <b>Install Now</b>, then <b>Activate</b>.</li>
+	<li>WooCommerce asks a few questions about your business. Answer them or skip. You can change everything later.</li>
+	<li>Go to <b>WooCommerce &rarr; Settings &rarr; General</b>. Set your address and currency, then save.</li>
+</ol>
+
+<h2>Step 3: Load your products</h2>
+<ol>
+	<li>Go to <b>Appearance &rarr; Store setup</b> and select <b>Add products to WooCommerce</b>. This takes about a minute.</li>
+	<li>Your products now live under <b>Products</b> in the menu, with their photos, prices, categories and options. Your store shows the WooCommerce price and stock from here on.</li>
+	<li>Replace any sample products. Sample names, prices and photos are placeholders, not things you can sell.</li>
+</ol>
+<p><b>To add a product later:</b> open <b>Appearance &rarr; Store design &rarr; Products</b>, select <b>Add product</b>, fill it in, select <b>Save to WooCommerce</b>, then <b>Save</b> at the top. If you added it in WooCommerce instead, select <b>Bring in WooCommerce products</b>, then <b>Save</b>.</p>
+
+<h2>Step 4: Take payments</h2>
+<ol>
+	<li>Go to <b>WooCommerce &rarr; Settings &rarr; Payments</b>.</li>
+	<li>Turn on at least one method. WooPayments, Stripe and PayPal all take cards. You will need an account with whichever you pick.</li>
+	<li>Check your site address starts with <code>https://</code>. Card payments need it. Your host can switch it on.</li>
+</ol>
+
+<h2>Step 5: Set up delivery and tax</h2>
+<ol>
+	<li>Go to <b>WooCommerce &rarr; Settings &rarr; Shipping</b> and select <b>Add zone</b>.</li>
+	<li>Pick where you deliver, then add a method: flat rate, free shipping or local pickup.</li>
+	<li>If you charge tax, tick <b>Enable tax rates</b> under <b>General</b>, then fill in the <b>Tax</b> tab. Ask your accountant which rates apply.</li>
+</ol>
+<p class="note">Your design mentions free shipping over an amount in its bag and announcement bar. Make your shipping zone match, or change the wording in the editor.</p>
+
+<h2>Step 6: Make it yours</h2>
+<ol>
+	<li>Go to <b>Appearance &rarr; Store design</b>. It is the editor you designed the store in.</li>
+	<li>Click any words on the page to rewrite them. Click a section to change its style, photos and links.</li>
+	<li>Use <b>Sections</b> to add, reorder or hide blocks, and <b>Look</b> for colours, fonts and corners.</li>
+	<li>Select <b>Save</b>. Changes go live straight away.</li>
+</ol>
+<p>Sample photos are credited in your footer. The credit disappears once you have replaced them all.</p>
+
+<h2>Step 7: Test, then open</h2>
+<ol>
+	<li>Open your store in a private window, add something to the bag and check out. Use your payment provider's test mode, or pay for real and refund yourself.</li>
+	<li>Check that the order appears under <b>WooCommerce &rarr; Orders</b> and that the emails arrive.</li>
+	<li>Look at the store on your phone.</li>
+	<li>Add your refund and privacy pages under <b>Pages</b>, and link to them from the footer.</li>
+	<li>If WooCommerce shows a "Coming soon" page, switch it off under <b>WooCommerce &rarr; Settings &rarr; Site visibility</b>.</li>
+</ol>
+
+<h2>If something goes wrong</h2>
+<p><b>"The package could not be installed. The theme is missing the style.css stylesheet."</b><br>You uploaded the outer folder. Upload <code>{{ZIP}}</code> from inside it.</p>
+<p><b>"The uploaded file exceeds the upload_max_filesize directive."</b><br>Ask your host to raise the upload limit to 32 MB, or upload the unzipped theme folder to <code>wp-content/themes</code> by FTP.</p>
+<p><b>The home page is blank or out of date.</b><br>Clear your caching plugin, then reload. If it stays blank, exclude the home page from JavaScript "combine" or "delay" features.</p>
+<p><b>A product says it is not for sale yet.</b><br>It is in your design but not in WooCommerce. Repeat step 3.</p>
+<p><b>Checkout still says it is a demo.</b><br>WooCommerce is not active, or no products are linked. Repeat steps 2 and 3.</p>
+</main>
+</body>
+</html>
