@@ -10,5 +10,5 @@ const family = styleOf(type, variant)!.family.toLowerCase();
 const from = TEMPLATES.find(t => t.id === (family === 'marlow' ? 'remix' : family))!.make();
 const section = from.sections.find(s => s.type === type && s.variant === variant) ?? newSection(type, variant);
 /** See-through menus are only visible on top of something. */
-const clear = ['overlay', 'glass'].includes(variant);
+const clear = ['overlay', 'glass', 'night', 'brush', 'care', 'diner'].includes(variant) && type === 'header';
 new Storefront(document.getElementById('store')!, {...from, motion: {...MOTION, level: 'off'}, sections: clear ? [section, ...from.sections.filter(x => x.type === 'hero')] : [section]});

@@ -16,7 +16,7 @@ export interface Field {
 export interface Style {id: string; label: string; family: Family; old?: boolean}
 export interface SectionDef {type: string; label: string; hint: string; styles: Style[]; fields: Field[]; defaults: Props}
 
-export type Family = 'Dune' | 'Parade' | 'Courtside' | 'Ribbon' | 'Halo' | 'Iris' | 'Cirrus' | 'Avenue' | 'Playhouse' | 'Supper' | 'Haven' | 'Marlow';
+export type Family = 'Dune' | 'Parade' | 'Courtside' | 'Ribbon' | 'Halo' | 'Iris' | 'Cirrus' | 'Avenue' | 'Playhouse' | 'Supper' | 'Haven' | 'Marlow' | 'Linden' | 'Prism' | 'Aster' | 'Koi' | 'Stacked' | 'Monolith' | 'Kindred';
 export const FAMILIES: Record<Family, string> = {
   Dune: 'Soft skincare minimalism',
   Parade: 'Playful beauty department store',
@@ -30,6 +30,13 @@ export const FAMILIES: Record<Family, string> = {
   Supper: 'Neighbourhood restaurant with menu and bookings',
   Haven: 'Private clinic, clear and calm',
   Marlow: 'Fragrance and beauty house, very quiet',
+  Linden: 'Classic business site, fresh green',
+  Prism: 'Friendly software company with soft gradients',
+  Aster: 'Corporate and portfolio, dark photo opening',
+  Koi: 'Japanese restaurant, dark and refined',
+  Stacked: 'Bright burger bar with deals',
+  Monolith: 'Creative agency with giant type',
+  Kindred: 'Care at home, mint and navy',
 };
 
 const t = (key: string, label: string, only?: string[]): Field => ({key, label, kind: 'text', only});
@@ -191,7 +198,88 @@ export const styleOf = (type: string, variant: string) => {
 /** What `auto` means for a block: each family has its own way of arriving. */
 export const ENTRANCE: Record<Family, string> = {
   Dune: 'fade', Parade: 'rise', Courtside: 'mask', Ribbon: 'rise', Halo: 'blur', Iris: 'mask', Cirrus: 'blur', Avenue: 'slide', Playhouse: 'fade', Supper: 'fade', Haven: 'fade', Marlow: 'fade',
+  Linden: 'rise', Prism: 'rise', Aster: 'fade', Koi: 'fade', Stacked: 'zoom', Monolith: 'mask', Kindred: 'rise',
 };
 export const ENTRANCES: [string, string][] = [['', 'Match the style'], ['none', 'None'], ['rise', 'Rise up'], ['fade', 'Fade in'], ['mask', 'Uncover'], ['slide', 'Slide in'], ['zoom', 'Zoom in'], ['blur', 'Come into focus'], ['pop', 'Pop'], ['tilt', 'Tip upright'], ['letters', 'Letters rise']];
 /** Blocks that play as you scroll through them. */
 export const SCENES = new Set(['hero-dive', 'hero-drift', 'hero-plate', 'statement-words', 'statement-sideways', 'statement-peel', 'statement-steps', 'media-grow', 'media-device']);
+
+/* ---- Linden, Prism, Aster, Koi, Stacked, Monolith and Kindred ------------ */
+const ICONS: [string, string][] = [['chat', 'Chat'], ['truck', 'Delivery'], ['gift', 'Gift'], ['star', 'Star'], ['return', 'Returns'], ['lock', 'Secure'], ['clock', 'Clock'], ['shield', 'Shield'], ['medal', 'Medal'], ['dollar', 'Price'], ['smile', 'Smile'], ['care', 'Caring hand'], ['stethoscope', 'Stethoscope'], ['wheelchair', 'Wheelchair'], ['pulse', 'Heartbeat'], ['house', 'House'], ['ambulance', 'Ambulance'], ['bed', 'Bed'], ['person', 'Person'], ['clipboard', 'Clipboard'], ['history', 'History'], ['rocket', 'Rocket'], ['layers', 'Layers'], ['palette', 'Palette'], ['chart', 'Chart'], ['zap', 'Lightning'], ['globe', 'Globe'], ['users', 'People'], ['monitor', 'Screen'], ['mobile', 'Phone'], ['settings', 'Settings'], ['idea', 'Idea'], ['pen', 'Pen'], ['briefcase', 'Briefcase'], ['camera', 'Camera'], ['code', 'Code'], ['megaphone', 'Megaphone'], ['target', 'Target'], ['flame', 'Flame'], ['cutlery', 'Cutlery'], ['calendar', 'Calendar'], ['phone', 'Telephone'], ['mail', 'Email'], ['pin', 'Map pin']];
+const SOCIAL: [string, string][] = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['twitter', 'Twitter'], ['youtube', 'YouTube'], ['linkedin', 'LinkedIn']];
+const pickIcon = (key: string, label: string, only?: string[]): Field => ({key, label, kind: 'choice', choices: ICONS, only});
+const social = (only: string[]): Field => list('social', 'Social links', 'Link', [{key: 'icon', label: 'Network', kind: 'choice', choices: SOCIAL}, link('to', 'Address')], only, 6);
+const SOCIALS: Item[] = [{icon: 'facebook', to: 'https://facebook.com'}, {icon: 'instagram', to: 'https://instagram.com'}, {icon: 'youtube', to: 'https://youtube.com'}, {icon: 'linkedin', to: 'https://linkedin.com'}];
+
+/**
+ * Adds styles to a block. `show` lists fields the new styles share with older ones, `hide` the
+ * always-on fields they do not use, and `fields` whatever only they have.
+ */
+function extend(type: string, styles: [string, string, Family][], {show = {}, hide = {}, fields = [], defaults = {}}: {show?: Record<string, string>; hide?: Record<string, string>; fields?: Field[]; defaults?: Props}) {
+  const d = SECTIONS.find(x => x.type === type)!;
+  const before = d.styles.map(x => x.id);
+  d.styles.push(...styles.map(([id, label, family]) => ({id, label, family})));
+  const mine = styles.map(x => x[0]);
+  const read = (v: string) => (v === '*' ? mine : v.split(' '));
+  for (const [k, v] of Object.entries(show)) d.fields.find(f => f.key === k)!.only?.push(...read(v));
+  for (const [k, v] of Object.entries(hide)) {
+    const f = d.fields.find(x => x.key === k)!, out = read(v);
+    f.only = [...before, ...mine].filter(x => !out.includes(x));
+  }
+  d.fields.push(...fields);
+  Object.assign(d.defaults, defaults);
+}
+const grow = (type: string, key: string, ...fields: Field[]) => SECTIONS.find(x => x.type === type)!.fields.find(f => f.key === key)!.item!.push(...fields);
+
+extend('header', [['strip', 'Coloured strip, line over the menu', 'Linden'], ['tint', 'Light bar with rounded button', 'Prism'], ['night', 'Clear bar over a dark photo', 'Aster'], ['brush', 'Menu either side of a script name', 'Koi'], ['diner', 'Black strip, badge and category bar', 'Stacked'], ['mono', 'Small capitals, centred', 'Monolith'], ['care', 'Phone number and square button', 'Kindred']], {
+  show: {left: 'diner', cta: 'tint night care', ctaTo: 'tint night care', phone: 'strip diner care'}, fields: [social(['strip', 'diner']), t('hot', 'Tag on the first category', ['diner'])], defaults: {social: SOCIALS, hot: 'New'},
+});
+extend('hero', [['slides', 'Photo slider, centred words', 'Linden'], ['tint', 'Tinted, person and floating cards', 'Prism'], ['boardroom', 'Dark photo, capitals and a line', 'Aster'], ['lacquer', 'Dark slider, light serif', 'Koi'], ['combo', 'Bright slider with cut-outs', 'Stacked'], ['giant', 'Split giant word over a photo', 'Monolith'], ['caring', 'Cut-out on a colour panel', 'Kindred']], {
+  show: {kicker: 'tint giant caring', text: 'tint giant caring', cta: 'tint caring', to: 'tint caring', cta2: 'tint giant caring', to2: 'tint giant caring', image: 'giant', image2: 'giant', object: 'tint caring', badges: 'tint caring'},
+  hide: {title: 'slides boardroom lacquer combo'},
+  fields: [list('items', 'Slides', 'Slide', [t('kicker', 'Small line'), long('title', 'Headline'), long('text', 'Text'), t('cta', 'Button'), link('to', 'Button goes to'), t('cta2', 'Second button'), link('to2', 'Second button goes to'), img('image', 'Picture')], ['slides', 'boardroom', 'lacquer', 'combo'], 6), t('floating', 'Floating card, figure', ['caring', 'tint']), t('floatingText', 'Floating card, label', ['caring', 'tint'])],
+  defaults: {floating: '1,240', floatingText: 'happy customers', items: [{kicker: 'New this season', title: 'Your headline here', text: 'One line that says who this is for.', cta: 'Shop now', to: 'shop', cta2: '', to2: '', image: 'media:lin-hero'}, {kicker: 'Just in', title: 'A second slide', text: 'Add as many as you need, or keep just one.', cta: 'See more', to: 'shop', cta2: '', to2: '', image: 'media:lin-hero3'}]},
+});
+extend('products', [['centre', 'Classic grid, centred names', 'Linden'], ['raised', 'Raised rounded cards', 'Prism'], ['dotted', 'Two-column menu, no pictures', 'Koi'], ['combo', 'Round pictures, big prices', 'Stacked']], {
+  show: {text: '*', cta: '*', to: '*', filters: 'centre raised combo'}, fields: [t('kicker', 'Small line', ['centre', 'raised', 'dotted', 'combo'])], defaults: {kicker: ''},
+});
+extend('tiles', [['works', 'Recent work, colour on hover', 'Linden'], ['people', 'People in coloured rings', 'Prism'], ['folio', 'Portfolio with captions', 'Aster'], ['quad', 'Four dark photos, big names', 'Koi'], ['puzzle', 'Puzzle of photos', 'Koi'], ['rounds', 'Row of cut-out categories', 'Stacked'], ['promos', 'Three deals with cut-outs', 'Stacked'], ['reel', 'Large work, left and right', 'Monolith']], {
+  show: {text: 'works people folio puzzle rounds reel'}, fields: [t('kicker', 'Small line', ['works', 'people', 'folio', 'puzzle', 'rounds', 'reel'])], defaults: {kicker: ''},
+});
+extend('media', [['collage', 'Overlapping photos beside words', 'Prism'], ['panel', 'Half photo, half dark panel', 'Koi'], ['layered', 'Photo on a pale block, with ticks', 'Kindred'], ['reasons', 'Boxed reasons beside a tall photo', 'Kindred'], ['video', 'Wide picture with a play button', 'Kindred']], {
+  show: {text: '*', kicker: '*', cta: 'collage panel layered', to: 'collage panel layered video', flip: 'collage panel layered reasons'},
+  fields: [img('image', 'Photo', ['collage', 'panel', 'layered', 'reasons', 'video']), img('image2', 'Second photo', ['collage']), img('image3', 'Third photo', ['collage']), t('floating', 'Card on the photo, title', ['layered', 'reasons']), t('floatingText', 'Card on the photo, text', ['layered', 'reasons'])],
+  hide: {items: 'panel video'}, defaults: {image: 'media:kin-about', image2: 'media:pri-n2', image3: 'media:pri-n3', floating: '', floatingText: ''},
+});
+grow('media', 'items', pickIcon('icon', 'Icon (boxed reasons)'));
+extend('logos', [['labelled', 'Grey row with a caption', 'Monolith'], ['roll', 'Huge words rolling past', 'Monolith']], {show: {title: 'labelled'}});
+extend('statement', [['promo', 'Call to action with a coloured edge', 'Linden'], ['glow', 'Gradient card', 'Prism'], ['dash', 'Heading after a short line', 'Aster'], ['intro', 'Large centred heading, lots of space', 'Koi'], ['band', 'Dark photo band', 'Koi'], ['round', 'Big text and a round button', 'Monolith'], ['finale', 'Giant closing line', 'Monolith'], ['callbox', 'Solid box with arcs', 'Kindred']], {
+  show: {text: '*', cta: '*', to: '*', image: 'band round'}, fields: [t('kicker', 'Small line', ['glow', 'dash', 'intro', 'band', 'round', 'finale', 'callbox'])], defaults: {kicker: ''},
+});
+extend('journal', [['dated', 'Date boxes', 'Linden'], ['raised', 'Raised rounded cards', 'Prism'], ['trio', 'Three with centred words', 'Koi'], ['minimal', 'Plain, category above', 'Aster'], ['outlined', 'Outlined cards, read more', 'Kindred']], {
+  fields: [t('kicker', 'Small line', ['dated', 'raised', 'trio', 'minimal', 'outlined'])], defaults: {kicker: ''},
+});
+grow('journal', 'items', t('text', 'Summary'), t('tag', 'Category'));
+extend('perks', [['rounds', 'Icon columns', 'Linden'], ['raised', 'Raised cards', 'Prism'], ['airy', 'Icons on the left, lots of space', 'Aster'], ['rows', 'Numbered service list', 'Monolith'], ['steps', 'Numbered steps', 'Monolith'], ['band', 'Solid band, square icons', 'Kindred'], ['outline', 'Outlined service cards', 'Kindred']], {
+  show: {title: 'rounds raised airy rows steps outline'}, fields: [t('kicker', 'Small line', ['rounds', 'raised', 'airy', 'rows', 'steps', 'outline']), long('intro', 'Intro', ['rounds', 'raised', 'airy', 'rows', 'steps', 'outline'])], defaults: {kicker: '', intro: ''},
+});
+grow('perks', 'items', t('cta', 'Link text'), link('to', 'Link goes to'));
+SECTIONS.find(x => x.type === 'perks')!.fields.find(f => f.key === 'items')!.item!.find(f => f.key === 'icon')!.choices = ICONS;
+SECTIONS.find(x => x.type === 'perks')!.fields.find(f => f.key === 'items')!.item!.find(f => f.key === 'note')!.label = 'Detail';
+SECTIONS.find(x => x.type === 'perks')!.fields.find(f => f.key === 'items')!.max = 9;
+extend('stats', [['boxed', 'Outlined counters', 'Linden'], ['soft', 'Gradient figures', 'Prism'], ['ruled', 'Four with thin dividers', 'Kindred']], {});
+extend('quotes', [['speech', 'Speech bubbles', 'Linden'], ['raised', 'Raised cards with stars', 'Prism'], ['large', 'Large words, one at a time', 'Monolith'], ['portrait', 'Words beside a square portrait', 'Kindred']], {
+  fields: [t('kicker', 'Small line', ['speech', 'raised', 'large', 'portrait'])], defaults: {kicker: ''},
+});
+extend('booking', [['contact', 'Details left, form card right', 'Kindred']], {
+  hide: {image: 'contact'}, fields: [t('kicker', 'Small line', ['contact']), t('phone', 'Phone', ['contact']), t('email', 'Email', ['contact']), t('foot', 'Last line', ['contact'])], defaults: {kicker: 'Contact', phone: '', email: 'hello@example.com', foot: ''},
+});
+extend('footer', [['widgets', 'Dark, four columns and a bottom bar', 'Linden'], ['pale', 'Pale, rounded top', 'Prism'], ['line', 'White with one thin line', 'Aster'], ['dusk', 'Dark, centred', 'Koi'], ['bistro', 'Black with a bright edge', 'Stacked'], ['grand', 'Black, huge email line', 'Monolith'], ['night', 'Near black, socials and columns', 'Kindred']], {
+  show: {call: 'grand', email: 'widgets night grand dusk'}, fields: [social(['widgets', 'pale', 'line', 'dusk', 'bistro', 'grand', 'night']), t('phone', 'Phone', ['widgets', 'night', 'dusk', 'bistro']), t('address', 'Address', ['widgets', 'night', 'dusk', 'bistro'])], defaults: {social: SOCIALS, phone: '', address: ''},
+});
+SECTIONS.splice(SECTIONS.findIndex(x => x.type === 'quotes'), 0, {
+  type: 'pricing', label: 'Pricing', hint: 'Plans or packages side by side',
+  styles: [{id: 'plans', label: 'Rounded plans, one raised', family: 'Prism'}, {id: 'columns', label: 'Classic price columns', family: 'Linden'}, {id: 'duo', label: 'Two plain plans', family: 'Monolith'}],
+  fields: [t('kicker', 'Small line'), t('title', 'Heading'), long('text', 'Intro'), list('items', 'Plans', 'Plan', [t('title', 'Name'), t('price', 'Price'), t('per', 'After the price'), t('tag', 'Tag (marks the raised plan)'), {key: 'text', label: 'What is included, one per line', kind: 'long'}, t('cta', 'Button'), link('to', 'Goes to')], undefined, 4)],
+  defaults: {kicker: 'Pricing', title: 'Simple plans', text: 'Change or stop whenever you like.', items: [{title: 'Starter', price: '$19', per: 'a month', tag: '', text: 'One project\nEmail help\nMonthly report', cta: 'Choose Starter', to: 'shop'}, {title: 'Studio', price: '$49', per: 'a month', tag: 'Most chosen', text: 'Five projects\nSame-day help\nWeekly report', cta: 'Choose Studio', to: 'shop'}, {title: 'Company', price: '$99', per: 'a month', tag: '', text: 'No project limit\nA named contact\nLive dashboard', cta: 'Choose Company', to: 'shop'}]},
+});

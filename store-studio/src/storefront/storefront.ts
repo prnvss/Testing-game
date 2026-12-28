@@ -1,11 +1,14 @@
 import base from './storefront.css?inline';
 import scenes from './scenes.css?inline';
 import house from './house.css?inline';
+import kin from './kin.css?inline';
 import {categoriesOf, money, MOTION, type Design, type Product, type Variation} from '../model';
 import {cardOf, esc, go, icon, lookVars, pic, pickProducts, price, productCard, sectionHtml, stars, type Ctx, type UiState} from './render';
 import {Motion} from './motion';
 
-const css = base + scenes + house;
+const css = base + scenes + house + kin;
+/** Heroes that change slide by themselves until somebody touches them. */
+const SLIDERS = new Set(['slides', 'boardroom', 'lacquer', 'combo']);
 
 export interface Line {id: string; option: string; variation?: number; qty: number; price: number}
 export interface Options {
@@ -576,7 +579,7 @@ export class Storefront {
     if (document.hidden || this.view !== 'home' || this.editingText || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     let changed = false;
     for (const s of this.design.sections) {
-      if (s.hidden || (s.type !== 'announcement' && !(s.type === 'media' && s.variant === 'stage')) || s.variant === 'pill') continue;
+      if (s.hidden || (s.type !== 'announcement' && !(s.type === 'media' && s.variant === 'stage') && !(s.type === 'hero' && SLIDERS.has(s.variant))) || s.variant === 'pill') continue;
       const n = Array.isArray(s.props.items) ? s.props.items.length : 0;
       const ui = (this.ui[s.id] ??= {});
       if (n < 2 || ui.paused || (this.opts.edit && this.selected === s.id)) continue;

@@ -29,7 +29,7 @@ abstract class Store_Studio_El extends Widget_Base {
 		return $this->def()['label'];
 	}
 	public function get_icon() {
-		$icons = array( 'announcement' => 'eicon-alert', 'header' => 'eicon-header', 'hero' => 'eicon-banner', 'products' => 'eicon-products', 'tiles' => 'eicon-gallery-grid', 'media' => 'eicon-slides', 'bento' => 'eicon-inner-section', 'journal' => 'eicon-posts-grid', 'logos' => 'eicon-logo', 'perks' => 'eicon-check-circle-o', 'statement' => 'eicon-t-letter', 'newsletter' => 'eicon-email-field', 'footer' => 'eicon-footer', 'hotspots' => 'eicon-image-hotspot', 'divider' => 'eicon-divider-shape', 'stats' => 'eicon-counter', 'quotes' => 'eicon-testimonial', 'faq' => 'eicon-accordion', 'booking' => 'eicon-calendar' );
+		$icons = array( 'announcement' => 'eicon-alert', 'header' => 'eicon-header', 'hero' => 'eicon-banner', 'products' => 'eicon-products', 'tiles' => 'eicon-gallery-grid', 'media' => 'eicon-slides', 'bento' => 'eicon-inner-section', 'journal' => 'eicon-posts-grid', 'logos' => 'eicon-logo', 'perks' => 'eicon-check-circle-o', 'statement' => 'eicon-t-letter', 'newsletter' => 'eicon-email-field', 'footer' => 'eicon-footer', 'hotspots' => 'eicon-image-hotspot', 'divider' => 'eicon-divider-shape', 'stats' => 'eicon-counter', 'quotes' => 'eicon-testimonial', 'faq' => 'eicon-accordion', 'booking' => 'eicon-calendar', 'pricing' => 'eicon-price-table' );
 		return isset( $icons[ static::TYPE ] ) ? $icons[ static::TYPE ] : 'eicon-cart';
 	}
 	public function get_categories() {
@@ -243,6 +243,9 @@ final class Store_Studio_El_Stats extends Store_Studio_El {
 }
 final class Store_Studio_El_Quotes extends Store_Studio_El {
 	const TYPE = 'quotes';
+}
+final class Store_Studio_El_Pricing extends Store_Studio_El {
+	const TYPE = 'pricing';
 }
 final class Store_Studio_El_Faq extends Store_Studio_El {
 	const TYPE = 'faq';

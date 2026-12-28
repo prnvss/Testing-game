@@ -1,5 +1,6 @@
 import {money, type Design, type Item, type Product, type Section} from '../model';
 import {imageUrl} from '../media';
+import {GLYPHS} from './glyphs';
 import {defOf} from './sections';
 
 export interface UiState {tab?: string; sort?: string; cols?: number; slide?: number; paused?: boolean; spot?: number}
@@ -30,7 +31,7 @@ const PATHS: Record<string, string> = {
   return: '<path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="M8 5 4 9l4 4"/>', lock: '<path d="M5 11h14v9.500H5z"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', up: '<path d="M7 17 17 7M8 7h9v9"/>', drag: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M4 12h16"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
 };
-export const icon = (name: string) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name] ?? PATHS.star}</svg>`;
+export const icon = (name: string) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name] ?? GLYPHS[name] ?? PATHS.star}</svg>`;
 
 const FILLED = 'M12 2.800l2.800 5.900 6.400.8-4.700 4.500 1.200 6.400L12 17.200l-5.700 3.200 1.200-6.400L2.800 9.500l6.400-.8z';
 export function stars(p: Product) {

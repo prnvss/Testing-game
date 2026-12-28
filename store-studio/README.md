@@ -61,3 +61,5 @@ npm run studio:dev
 ## Image credits
 
 Sample photos: Pexels photographers, under the [Pexels licence](https://www.pexels.com/license/). Sample apparel: [Medusa](https://github.com/medusajs/medusa) demo store. Stores credit them in the footer while sample photos are in use. The photo set came without photographer names, so individuals are not credited.
+
+Outline icons in `src/storefront/glyphs.ts`: [Lucide](https://lucide.dev), ISC licence.

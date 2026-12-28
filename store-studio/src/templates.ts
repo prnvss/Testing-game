@@ -1,19 +1,6 @@
-import {MOTION, newProduct, uid, type Design, type Item, type Look, type Motion, type Product, type Props, type Section} from './model';
-import {defOf} from './storefront/sections';
-
-const m = (n: string) => `media:${n}`;
-const s = (type: string, variant: string, props: Props = {}, extra: Partial<Section> = {}): Section => ({
-  id: uid(), type, variant, props: {...structuredClone(defOf(type)!.defaults), ...props}, ...extra,
-});
-const links = (...l: string[]): Item[] => l.map(x => {
-  const [label, to = 'shop'] = x.split('>');
-  return {label, to};
-});
-const foot = (...l: string[]): Item[] => l.map(x => {
-  const [group, label, to = 'home'] = x.split('>');
-  return {group, label, to};
-});
-const p = (name: string, category: string, price: number, image: string, more: Partial<Product> = {}) => newProduct({name, category, price, image: m(image), ...more});
+import {MOTION, type Design, type Look, type Motion, type Product, type Section} from './model';
+import {foot, links, m, p, s} from './template-tools';
+import {KIN, KIN_LOOKS, KIN_MOTIONS} from './templates-kin';
 
 const LOOKS: Record<string, Look> = {
   dune: {bg: '#ffffff', surface: '#f2f1ed', text: '#67635b', muted: '#7a766e', line: '#a9a59c', accent: '#67635b', onAccent: '#ffffff', display: 'oxanium', body: 'instrument', radius: 12, button: 'pill', caps: false},
@@ -28,11 +15,13 @@ const LOOKS: Record<string, Look> = {
   playhouse: {bg: '#f7f4ee', surface: '#ece7dd', text: '#1e1c1a', muted: '#6c665d', line: '#ddd7cb', accent: '#a34e30', onAccent: '#ffffff', display: 'newsreader', weight: 400, body: 'instrument', radius: 3, button: 'square', caps: false},
   supper: {bg: '#ffffff', surface: '#f3f1ee', text: '#171312', muted: '#6d6562', line: '#dcd7d3', accent: '#6e1a1f', onAccent: '#fbf3ef', display: 'instrument', weight: 400, body: 'instrument', radius: 0, button: 'square', caps: false},
   haven: {bg: '#ffffff', surface: '#e9eff2', text: '#16232c', muted: '#5a6972', line: '#d3dce1', accent: '#1d3b4c', onAccent: '#ffffff', display: 'outfit', weight: 300, body: 'dmsans', radius: 2, button: 'square', caps: false},
+  ...KIN_LOOKS,
 };
 /** How each template moves. Every one can be changed under Look, Motion. */
 const MOTIONS: Record<string, Partial<Motion>> = {
   dune: {hover: 'morph'}, parade: {hover: 'zoom'}, courtside: {hover: 'shine'}, ribbon: {hover: 'lift'}, halo: {hover: 'zoom'}, remix: {level: 'calm'},
   iris: {}, cirrus: {hover: 'tilt', cursor: true}, avenue: {hover: 'zoom'}, playhouse: {level: 'calm'}, supper: {level: 'calm'}, haven: {level: 'calm'},
+  ...KIN_MOTIONS,
 };
 
 const skincare = () => [
@@ -316,6 +305,7 @@ export const TEMPLATES: Template[] = [
       s('footer', 'ledger', {wordmark: 'Marlow', legal: '© Marlow', note: 'Orders are packed by hand and leave within two working days.', links: foot('Shop>Fragrance>shop:Fragrance', 'Shop>Colour>shop:Colour', 'Shop>Body>shop:Body', 'Help>Delivery and returns', 'Help>Contact>mailto:hello@example.com', 'Elsewhere>Instagram>https://instagram.com')}),
     ]),
   },
+  ...KIN.map(k => ({id: k.id, name: k.name, blurb: k.blurb, suits: k.suits, make: () => design(k.id, k.name, k.products(), k.sections())})),
 ];
 
 export const blankDesign = (): Design => ({
