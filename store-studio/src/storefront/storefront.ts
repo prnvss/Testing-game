@@ -2,11 +2,12 @@ import base from './storefront.css?inline';
 import scenes from './scenes.css?inline';
 import house from './house.css?inline';
 import kin from './kin.css?inline';
+import near from './near.css?inline';
 import {categoriesOf, money, MOTION, type Design, type Product, type Variation} from '../model';
 import {cardOf, esc, go, icon, lookVars, pic, pickProducts, price, productCard, sectionHtml, stars, type Ctx, type UiState} from './render';
 import {Motion} from './motion';
 
-const css = base + scenes + house + kin;
+const css = base + scenes + house + kin + near;
 /** Heroes that change slide by themselves until somebody touches them. */
 const SLIDERS = new Set(['slides', 'boardroom', 'lacquer', 'combo']);
 

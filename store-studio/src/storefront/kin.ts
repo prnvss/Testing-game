@@ -4,25 +4,25 @@ import {ed, esc, go, icon, items, pic, price, stars, str, type Ctx} from './html
 import {body as earlier} from './scenes';
 
 /** Markup for the Linden, Prism, Aster, Koi, Stacked, Monolith and Kindred styles. Their looks live in kin.css. */
-const text = (s: Section, c: Ctx, k: string, tag: string, cls = '') => (str(s, k) || c.edit ? `<${tag}${cls ? ` class="${cls}"` : ''}${ed(c, k)}>${esc(str(s, k))}</${tag}>` : '');
-const kicker = (s: Section, c: Ctx) => (str(s, 'kicker') ? text(s, c, 'kicker', 'span', 'kicker') : '');
-const head = (s: Section, c: Ctx, more = '', body = 'text') => {
+export const text = (s: Section, c: Ctx, k: string, tag: string, cls = '') => (str(s, k) || c.edit ? `<${tag}${cls ? ` class="${cls}"` : ''}${ed(c, k)}>${esc(str(s, k))}</${tag}>` : '');
+export const kicker = (s: Section, c: Ctx) => (str(s, 'kicker') ? text(s, c, 'kicker', 'span', 'kicker') : '');
+export const head = (s: Section, c: Ctx, more = '', body = 'text') => {
   const inner = `${kicker(s, c)}${text(s, c, 'title', 'h2')}${str(s, body) ? text(s, c, body, 'p') : ''}${more}`;
   return inner ? `<div class="hd">${inner}</div>` : '';
 };
-const button = (s: Section, cls = 'btn', k = 'cta', to = 'to') => (str(s, k) ? go(str(s, to), cls, esc(str(s, k))) : '');
-const cut = (ref: string, cls = '') => (imageUrl(ref) ? `<img class="${cls}" src="${esc(imageUrl(ref))}" alt="" decoding="async">` : '');
-const cell = (c: Ctx, it: Item, i: number, k: string, tag: string, cls = '', list = 'items') => (it[k] ? `<${tag}${cls ? ` class="${cls}"` : ''}${ed(c, `${list}.${i}.${k}`)}>${esc(it[k])}</${tag}>` : '');
+export const button = (s: Section, cls = 'btn', k = 'cta', to = 'to') => (str(s, k) ? go(str(s, to), cls, esc(str(s, k))) : '');
+export const cut = (ref: string, cls = '') => (imageUrl(ref) ? `<img class="${cls}" src="${esc(imageUrl(ref))}" alt="" decoding="async">` : '');
+export const cell = (c: Ctx, it: Item, i: number, k: string, tag: string, cls = '', list = 'items') => (it[k] ? `<${tag}${cls ? ` class="${cls}"` : ''}${ed(c, `${list}.${i}.${k}`)}>${esc(it[k])}</${tag}>` : '');
 const NETWORK: Record<string, string> = {facebook: 'Facebook', instagram: 'Instagram', twitter: 'Twitter', youtube: 'YouTube', linkedin: 'LinkedIn'};
-const socials = (s: Section) => {
+export const socials = (s: Section) => {
   const its = items(s, 'social');
   return its.length ? `<span class="soc">${its.map(it => go(it.to, 'so', icon(it.icon), NETWORK[it.icon] ?? 'Social')).join('')}</span>` : '';
 };
-const tel = (s: Section, cls: string, inner = '') => (str(s, 'phone') ? go(`tel:${str(s, 'phone').replace(/[^+\d]/g, '')}`, cls, inner || `${icon('phone')}<span>${esc(str(s, 'phone'))}</span>`, `Call ${str(s, 'phone')}`) : '');
-const mail = (v: string) => (/^[a-z]+:/i.test(v) ? v : `mailto:${v}`);
+export const tel = (s: Section, cls: string, inner = '') => (str(s, 'phone') ? go(`tel:${str(s, 'phone').replace(/[^+\d]/g, '')}`, cls, inner || `${icon('phone')}<span>${esc(str(s, 'phone'))}</span>`, `Call ${str(s, 'phone')}`) : '');
+export const mail = (v: string) => (/^[a-z]+:/i.test(v) ? v : `mailto:${v}`);
 /** Thin quarter circles used in the corners of Kindred's blocks. */
 const arcs = (cls: string) => `<svg class="arcs arc-${cls}" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="200" cy="200" r="60"/><circle cx="200" cy="200" r="90"/><circle cx="200" cy="200" r="120"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="180"/></g></svg>`;
-const MARKS: Record<string, string> = {
+export const MARKS: Record<string, string> = {
   strip: '<svg class="mk" viewBox="0 0 32 32" aria-hidden="true"><path fill="var(--accent)" d="M4 28C4 12 12 4 28 4c0 16-8 24-24 24Z"/><path fill="none" stroke="#fff" stroke-width="2" d="M7 25 21 11"/></svg>',
   tint: '<svg class="mk" viewBox="0 0 32 32" aria-hidden="true"><path fill="var(--g1)" d="M16 3 29 26H3Z"/><path fill="var(--g2)" fill-opacity=".85" d="M16 3 29 26H16Z"/></svg>',
   night: '<svg class="mk" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="2">'.concat([0, 60, 120].map(a => `<ellipse cx="16" cy="16" rx="5" ry="13" transform="rotate(${a} 16 16)"/>`).join(''), '</g></svg>'),

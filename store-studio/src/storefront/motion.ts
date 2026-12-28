@@ -8,7 +8,7 @@ const UNITS = 'article,.pc,li,blockquote,.q,.fig,form,h1,h2,.head>p,.copy>p,.cop
 /** Photos that drift a little slower than the page. */
 const DRIFT = '.hero-poster .stage>img,.hero-rounded .stage>img,.hero-triptych .panels>img,.hero-split .shotside img,.products-lookbook .big>img,.tiles-edge .im img,.tiles-labels .im img,.tiles-split .im img,.newsletter-photo>img,.media-cards .im img,.hotspots-scene article>img';
 /** Blocks whose top edge is a dark or busy picture, where a clear menu must be white. */
-const PICTURE = '.hero-dive,.hero-drift,.hero-plate,.hero-poster,.statement-words,.statement-steps,.logos-aurora,.booking-table,.hero-slides,.hero-boardroom,.hero-lacquer,.statement-band';
+const PICTURE = '.hero-dive,.hero-drift,.hero-plate,.hero-poster,.statement-words,.statement-steps,.logos-aurora,.booking-table,.hero-slides,.hero-boardroom,.hero-lacquer,.statement-band,.hero-arch,.hero-spectrum,.statement-join,.statement-figure,.media-framed,.media-slant';
 const STILL = '(prefers-reduced-motion:reduce)';
 
 /**

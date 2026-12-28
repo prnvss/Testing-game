@@ -125,6 +125,7 @@ export const FONTS: Record<string, {label: string; stack: string; weight: number
   prompt: {label: 'Prompt (geometric)', stack: "'Prompt', 'Century Gothic', sans-serif", weight: 500},
   kanit: {label: 'Kanit (square)', stack: "'Kanit', Arial, sans-serif", weight: 500},
   sourcesans: {label: 'Source Sans', stack: "'Source Sans 3 Variable', Arial, sans-serif", weight: 600},
+  robotoslab: {label: 'Roboto Slab', stack: "'Roboto Slab Variable', Rockwell, serif", weight: 400},
   zilla: {label: 'Zilla Slab', stack: "'Zilla Slab', Rockwell, serif", weight: 500},
   bellefair: {label: 'Bellefair (light serif)', stack: "'Bellefair', Georgia, serif", weight: 400},
   kaushan: {label: 'Kaushan Script (brush)', stack: "'Kaushan Script', cursive", weight: 400},

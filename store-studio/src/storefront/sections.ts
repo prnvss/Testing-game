@@ -16,7 +16,7 @@ export interface Field {
 export interface Style {id: string; label: string; family: Family; old?: boolean}
 export interface SectionDef {type: string; label: string; hint: string; styles: Style[]; fields: Field[]; defaults: Props}
 
-export type Family = 'Dune' | 'Parade' | 'Courtside' | 'Ribbon' | 'Halo' | 'Iris' | 'Cirrus' | 'Avenue' | 'Playhouse' | 'Supper' | 'Haven' | 'Marlow' | 'Linden' | 'Prism' | 'Aster' | 'Koi' | 'Stacked' | 'Monolith' | 'Kindred';
+export type Family = 'Dune' | 'Parade' | 'Courtside' | 'Ribbon' | 'Halo' | 'Iris' | 'Cirrus' | 'Avenue' | 'Playhouse' | 'Supper' | 'Haven' | 'Marlow' | 'Linden' | 'Prism' | 'Aster' | 'Koi' | 'Stacked' | 'Monolith' | 'Kindred' | 'Spectrum';
 export const FAMILIES: Record<Family, string> = {
   Dune: 'Soft skincare minimalism',
   Parade: 'Playful beauty department store',
@@ -37,6 +37,7 @@ export const FAMILIES: Record<Family, string> = {
   Stacked: 'Bright burger bar with deals',
   Monolith: 'Creative agency with giant type',
   Kindred: 'Care at home, mint and navy',
+  Spectrum: 'Digital studio, bold blue to coral gradient',
 };
 
 const t = (key: string, label: string, only?: string[]): Field => ({key, label, kind: 'text', only});
@@ -198,7 +199,7 @@ export const styleOf = (type: string, variant: string) => {
 /** What `auto` means for a block: each family has its own way of arriving. */
 export const ENTRANCE: Record<Family, string> = {
   Dune: 'fade', Parade: 'rise', Courtside: 'mask', Ribbon: 'rise', Halo: 'blur', Iris: 'mask', Cirrus: 'blur', Avenue: 'slide', Playhouse: 'fade', Supper: 'fade', Haven: 'fade', Marlow: 'fade',
-  Linden: 'rise', Prism: 'rise', Aster: 'fade', Koi: 'fade', Stacked: 'zoom', Monolith: 'mask', Kindred: 'rise',
+  Linden: 'rise', Prism: 'rise', Aster: 'fade', Koi: 'fade', Stacked: 'zoom', Monolith: 'mask', Kindred: 'rise', Spectrum: 'rise',
 };
 export const ENTRANCES: [string, string][] = [['', 'Match the style'], ['none', 'None'], ['rise', 'Rise up'], ['fade', 'Fade in'], ['mask', 'Uncover'], ['slide', 'Slide in'], ['zoom', 'Zoom in'], ['blur', 'Come into focus'], ['pop', 'Pop'], ['tilt', 'Tip upright'], ['letters', 'Letters rise']];
 /** Blocks that play as you scroll through them. */
@@ -282,4 +283,28 @@ SECTIONS.splice(SECTIONS.findIndex(x => x.type === 'quotes'), 0, {
   styles: [{id: 'plans', label: 'Rounded plans, one raised', family: 'Prism'}, {id: 'columns', label: 'Classic price columns', family: 'Linden'}, {id: 'duo', label: 'Two plain plans', family: 'Monolith'}],
   fields: [t('kicker', 'Small line'), t('title', 'Heading'), long('text', 'Intro'), list('items', 'Plans', 'Plan', [t('title', 'Name'), t('price', 'Price'), t('per', 'After the price'), t('tag', 'Tag (marks the raised plan)'), {key: 'text', label: 'What is included, one per line', kind: 'long'}, t('cta', 'Button'), link('to', 'Goes to')], undefined, 4)],
   defaults: {kicker: 'Pricing', title: 'Simple plans', text: 'Change or stop whenever you like.', items: [{title: 'Starter', price: '$19', per: 'a month', tag: '', text: 'One project\nEmail help\nMonthly report', cta: 'Choose Starter', to: 'shop'}, {title: 'Studio', price: '$49', per: 'a month', tag: 'Most chosen', text: 'Five projects\nSame-day help\nWeekly report', cta: 'Choose Studio', to: 'shop'}, {title: 'Company', price: '$99', per: 'a month', tag: '', text: 'No project limit\nA named contact\nLive dashboard', cta: 'Choose Company', to: 'shop'}]},
+});
+
+/* ---- Second set for Linden, and Spectrum ---------------------------------- */
+extend('header', [['classic', 'White bar, first link in colour', 'Linden'], ['twoline', 'Thin info line over a white bar', 'Spectrum']], {show: {phone: 'twoline', cta: 'twoline', ctaTo: 'twoline', social: 'twoline'}, fields: [t('info', 'Info line', ['twoline'])], defaults: {info: ''}});
+extend('hero', [['arch', 'Dark photo, curved lower edge', 'Linden'], ['spectrum', 'Gradient over a photo, waves', 'Spectrum']], {
+  show: {title: '*', kicker: '*', text: '*', cta: '*', to: '*', cta2: '*', to2: '*', image: '*', floating: 'spectrum'},
+});
+extend('products', [['showcase', 'Pale raised cards, heading at the side', 'Spectrum']], {show: {text: '*', cta: '*', to: '*', filters: '*'}});
+extend('tiles', [['team', 'Three people with a few words', 'Linden']], {show: {text: '*'}, fields: [social(['team'])], defaults: {social: SOCIALS}});
+extend('media', [['tinted', 'Pale card, photo on the right', 'Linden'], ['halves', 'Full-width halves', 'Linden'], ['heart', 'Icon and centred words beside a photo', 'Linden'], ['framed', 'Framed photo on a dark photo', 'Linden'], ['mosaic', 'Three pictures and a list', 'Spectrum'], ['slant', 'Dark, slanted colour stripes, tablet', 'Spectrum']], {
+  show: {text: '*', kicker: '*', cta: '*', to: '*', flip: 'tinted halves heart framed', image: '*', image2: 'framed mosaic', image3: 'mosaic', items: 'mosaic slant'},
+  fields: [t('lead', 'Heading beside the photo', ['heart', 'mosaic']), long('text2', 'Words beside the photo', ['heart', 'mosaic']), pickIcon('icon', 'Icon', ['heart'])], defaults: {lead: '', text2: '', icon: 'care'},
+});
+extend('statement', [['join', 'Photo band with a button', 'Linden'], ['duet', 'Coloured half, black half', 'Linden'], ['bar', 'One-line coloured link', 'Linden'], ['figure', 'Gradient band, big number and picture', 'Spectrum'], ['invite', 'Quiet line with a bright button', 'Spectrum']], {
+  show: {text: 'join duet figure invite', cta: '*', to: '*', image: 'join duet figure'},
+  fields: [t('lead', 'Heading in the coloured half', ['duet']), long('text2', 'Words in the black half', ['duet']), t('number', 'Big number', ['figure'])], defaults: {lead: '', text2: '', number: ''},
+});
+grow('stats', 'items', pickIcon('icon', 'Icon (figures under icons)'));
+extend('stats', [['icons', 'Figures under small icons', 'Spectrum'], ['bars', 'Gradient progress bars, dark', 'Spectrum']], {fields: [long('text', 'Intro', ['bars'])], defaults: {text: ''}});
+extend('perks', [['discs', 'Icon circles under a fine line', 'Linden'], ['gems', 'Two-tone icons, left aligned', 'Spectrum'], ['dusk', 'Dark, two columns', 'Spectrum']], {show: {title: 'discs dusk', kicker: 'dusk', intro: 'discs'}});
+extend('pricing', [['curve', 'Dark with a wave, words on the left', 'Spectrum']], {fields: [t('lead', 'Heading beside the plans', ['curve']), long('text2', 'Words beside the plans', ['curve'])], defaults: {lead: '', text2: ''}});
+extend('journal', [['latest', 'Heading and link on one line', 'Linden'], ['topics', 'Pale slope, raised cards', 'Spectrum']], {fields: [long('text', 'Intro', ['topics']), t('cta', 'Link text', ['latest', 'topics']), link('to', 'Link goes to', ['latest', 'topics'])], defaults: {text: '', cta: 'View all', to: 'home'}});
+extend('footer', [['charcoal', 'Charcoal, contact buttons and links', 'Linden'], ['card', 'White with a picture card', 'Spectrum']], {
+  show: {email: 'charcoal', phone: 'charcoal', social: '*'}, fields: [img('image', 'Card picture', ['card']), t('cta', 'Card link', ['card']), link('to', 'Card link goes to', ['card'])], defaults: {image: 'media:spe-orbs', cta: 'Start today', to: 'shop'},
 });
