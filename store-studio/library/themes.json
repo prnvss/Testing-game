@@ -1,0 +1,147 @@
+{
+  "publisher": "TJ Frames x PS Websites",
+  "themes": {
+    "neve": {
+      "folder": "neve",
+      "slug": "neve-tjps",
+      "name": "Neve",
+      "by": "ThemeIsle",
+      "blurb": "A studio site with services, portfolio, team, blog and a shop.",
+      "suits": "Agencies, studios, trades and services",
+      "photos": {
+        "assets/img/starter-content/hero.jpg": "speaker-grey",
+        "assets/img/starter-content/card-01.jpg": "studio-plans",
+        "assets/img/starter-content/card-02.jpg": "lounge-art",
+        "assets/img/starter-content/card-03.jpg": "chairs-teal",
+        "assets/img/starter-content/card-04.jpg": "iris-chair",
+        "assets/img/starter-content/card-05.jpg": "room-white",
+        "assets/img/starter-content/card-06.jpg": "sunroom",
+        "assets/img/starter-content/map.png": "desk-screen",
+        "assets/img/starter-content/team-01.jpg": "studio-plans",
+        "assets/img/starter-content/team-02.jpg": "portrait-grin",
+        "assets/img/starter-content/team-03.jpg": "portrait-blue",
+        "assets/img/patterns/neve-patterns-1.jpg": "portrait-grin",
+        "assets/img/patterns/neve-patterns-2.jpg": "studio-plans",
+        "assets/img/patterns/neve-patterns-3.jpg": "portrait-blue",
+        "assets/img/patterns/neve-patterns-4.jpg": "portrait-sunnies",
+        "assets/img/patterns/neve-patterns-6.jpg": "mug-plinth",
+        "assets/img/patterns/neve-patterns-8.jpg": "iris-sky",
+        "assets/img/patterns/neve-patterns-10.jpg": "jar-stone",
+        "assets/img/patterns/neve-patterns-11.jpg": "iris-ceramic",
+        "assets/img/patterns/neve-patterns-12.jpg": "desk-screen",
+        "assets/img/patterns/neve-patterns-15.jpg": "hav-desk",
+        "assets/img/patterns/neve-patterns-16.jpg": "lounge-art",
+        "assets/img/patterns/neve-patterns-17.jpg": "room-white",
+        "assets/img/patterns/neve-patterns-18.jpg": "hav-room",
+        "assets/img/patterns/neve-patterns-19.jpg": "wood-elephant",
+        "assets/img/patterns/neve-patterns-20.jpg": "wood-whale",
+        "assets/img/patterns/neve-patterns-21.jpg": "wood-fish",
+        "assets/img/patterns/neve-patterns-22.jpg": "iris-chair",
+        "assets/img/patterns/otter-blocks-img-02.png": "portrait-grin",
+        "assets/img/patterns/otter-blocks-img-03.png": "portrait-blue"
+      },
+      "logos": {
+        "assets/img/starter-content/logo-agency.png": "studio.png"
+      },
+      "edits": [
+        [
+          "inc/compatibility/starter-content/home.php",
+          "href=\"https://demosites.io/\" target=\"_blank\" rel=\"noreferrer noopener\">SEE ALL DEMOS",
+          "href=\"#\">OUR WORK"
+        ],
+        [
+          "inc/compatibility/starter_content.php",
+          "'blogname'       => 'Web Agency Demo 1',",
+          ""
+        ],
+        [
+          "functions.php",
+          "add_filter( 'themeisle_sdk_products', 'neve_filter_sdk' );",
+          "// The ThemeIsle update and usage service is off in this edition."
+        ],
+        [
+          "functions.php",
+          "add_filter( 'themeisle_sdk_enable_telemetry', '__return_true' );",
+          ""
+        ],
+        [
+          "header-footer-grid/Core/Builder/Footer.php",
+          "wp_kses_post( '<p><a href=\"https://themeisle.com/themes/neve/\" rel=\"nofollow\">Neve</a>' )",
+          "wp_kses_post( '<p>Theme by TJ Frames x PS Websites, based on <a href=\"https://themeisle.com/themes/neve/\" rel=\"nofollow\">Neve</a>' )"
+        ],
+        [
+          "inc/compatibility/starter-content/about.php",
+          "Keith Marshall",
+          "Team member"
+        ],
+        [
+          "inc/compatibility/starter-content/about.php",
+          "George Williams",
+          "Team member"
+        ],
+        [
+          "inc/compatibility/starter-content/about.php",
+          "Julia Castillo",
+          "Team member"
+        ]
+      ],
+      "remove": [
+        "screenshot-mobile.png"
+      ]
+    },
+    "woostify": {
+      "folder": "woostify",
+      "slug": "woostify-tjps",
+      "name": "Woostify",
+      "by": "Woostify",
+      "blurb": "A straightforward WooCommerce shop with a full product grid and quick bag.",
+      "suits": "Fashion, bags, shoes and general retail",
+      "photos": {
+        "assets/images/admin/welcome-screen/demo-sites.jpg": "rack-coats",
+        "assets/images/admin/welcome-screen/wt-demo-sites.png": "bag-tan"
+      },
+      "edits": [],
+      "remove": [],
+      "css": ".wc-block-components-button.contained,.wc-block-cart__submit-button{background:#1346af;color:#fff;border-radius:50px}"
+    },
+    "foodbook": {
+      "folder": "foodbooktheme",
+      "slug": "foodbook-tjps",
+      "name": "Foodbook",
+      "by": "ThemeLooks",
+      "blurb": "A restaurant site with a menu people can order from.",
+      "suits": "Restaurants, cafes, bakeries and takeaways",
+      "photos": {
+        "assets/img/feature/404.png": "sup-table",
+        "assets/img/author/author-1.jpg": "portrait-grin"
+      },
+      "edits": [
+        [
+          "functions.php",
+          "require_once( FOODBOOK_DEMO_DIR_PATH.'demo-import.php' );",
+          "// Demo data is loaded from the My website screen in this edition."
+        ],
+        [
+          "inc/theme-support/foodbook-style-script.php",
+          "foodbook_alert_message();",
+          "// The notice about buying a separate plugin is off in this edition."
+        ],
+        [
+          "inc/foodbook-framework/plugin-activation/active-plugins.php",
+          "'has_notices'  => true,",
+          "'has_notices'  => false,"
+        ],
+        [
+          "inc/hooks/hooks-functions.php",
+          "sprintf( '&copy; Developed by <a href=\"%s\">%s</a>, %s',esc_url('#'),esc_html__('Themelooks','foodbook'),date('Y') )",
+          "esc_html( '© ' . date( 'Y' ) . ' ' . get_bloginfo( 'name' ) . '. Theme by TJ Frames x PS Websites, based on Foodbook by ThemeLooks.' )"
+        ]
+      ],
+      "remove": [
+        "img",
+        "inc/demo-data"
+      ],
+      "css": "body .header .logo-holder h2 a.text-logo{color:#00207d!important}.header .logo-holder h2{font-size:26px;margin:0}.builder-page-wrapper h1,.builder-page-wrapper h2{margin-bottom:.6em}.builder-page-wrapper .products{margin-top:1.5em}.wc-block-components-button.contained,.wc-block-cart__submit-button{background:#00207d;color:#fff}.wc-block-components-button.contained:hover{background:#e58701;color:#fff}.woocommerce-cart section>.container>.row>*,.woocommerce-checkout section>.container>.row>*,.woocommerce-account section>.container>.row>*{flex:0 0 100%;max-width:100%}.woocommerce-cart .widget,.woocommerce-checkout .widget,.woocommerce-account .widget{display:none}"
+    }
+  }
+}

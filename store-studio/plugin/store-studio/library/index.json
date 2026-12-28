@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "neve-tjps",
+    "name": "Neve",
+    "by": "ThemeIsle",
+    "version": "3.8.3",
+    "blurb": "A studio site with services, portfolio, team, blog and a shop.",
+    "suits": "Agencies, studios, trades and services"
+  },
+  {
+    "slug": "woostify-tjps",
+    "name": "Woostify",
+    "by": "Woostify",
+    "version": "2.2.8",
+    "blurb": "A straightforward WooCommerce shop with a full product grid and quick bag.",
+    "suits": "Fashion, bags, shoes and general retail"
+  },
+  {
+    "slug": "foodbook-tjps",
+    "name": "Foodbook",
+    "by": "ThemeLooks",
+    "version": "1.2.4",
+    "blurb": "A restaurant site with a menu people can order from.",
+    "suits": "Restaurants, cafes, bakeries and takeaways"
+  }
+]

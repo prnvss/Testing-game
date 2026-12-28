@@ -10,6 +10,7 @@ import {Heading, Text} from '@astryxdesign/core/Text';
 import type {Design} from '../model';
 import {appUrl} from '../media';
 import {blankDesign, TEMPLATES} from '../templates';
+import {Library} from './Library';
 
 export function Gallery({draft, onPick}: {draft: string; onPick: (d: Design | null) => void}) {
   return (
@@ -41,6 +42,7 @@ export function Gallery({draft, onPick}: {draft: string; onPick: (d: Design | nu
                 </ClickableCard>
               ))}
             </Grid>
+            <Library />
             <Divider />
             <Credits />
           </VStack>

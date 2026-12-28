@@ -23,6 +23,22 @@ To start charging: **Store Studio → Charge for the theme download**, set the p
 
 A zip with `START-HERE.html` (a full illustrated guide, pictures in `guide/`) and an installable theme. The theme has the same editor under **Appearance → Store design**, and **Appearance → Store setup**, which loads the products into WooCommerce with one click. With Elementor active, one more click turns the home page into an Elementor page where every block is a widget. Bookings, email sign-ups and their emails live under **Bookings**.
 
+## Ready-made WordPress themes
+
+The gallery also offers complete GPL themes (Neve, Woostify, Foodbook). Each is the original theme with our photos, a starter site, a **My website** setup screen and TJ Frames x PS Websites as publisher. They download or sell the same way as a design, with their own version of the guide.
+
+To add another one:
+
+1. Add it to `library/themes.json`: folder name inside the zip, new slug, author, which photos to swap, and any text to change.
+2. Write its starter site in `library/starters/<key>.php`. Copy one that is there.
+3. Run `python3 -I store-studio/scripts/import_theme.py <key> path/to/theme.zip`. It needs Pillow.
+4. Install the result on a test site, load the starter site, save a 1200 x 900 picture of the home page as `library/shots/<key>.jpg`, and run step 3 again.
+5. `npm run studio:package`.
+
+The importer refuses a theme when its files say only the PHP is GPL, or name no licence. Most ThemeForest themes are like that: the CSS, images and design stay under the licence of the person who bought it, which does not allow handing the theme to others. The original author stays credited, as the GPL asks. Nginx ignores the `.htaccess` in `plugin/store-studio/library/`; if you charge for these themes on Nginx, deny `.zip` files in that folder in the server settings.
+
+After editing `guide.html`, run `python3 -I store-studio/scripts/library_guide.py` to refresh the guide for these themes.
+
 ## WooCommerce
 
 Shop managers can save sandbox products to WooCommerce and bring existing ones in. Linked products show live price, stock and options. Published stores hand the bag to the normal WooCommerce checkout. Visitors who are not shop managers can only bring products in.

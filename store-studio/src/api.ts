@@ -1,5 +1,8 @@
 import type {Design, Product} from './model';
 
+/** One line of plugin/store-studio/library/index.json. */
+export interface LibraryTheme {slug: string; name: string; by: string; version: string; blurb: string; suits: string}
+
 /** Injected by WordPress; absent when the studio runs as a plain static page. */
 export interface WpConfig {
   mode: 'sandbox' | 'theme' | 'site';
@@ -25,6 +28,8 @@ export interface WpConfig {
   /** The page that runs the whole shop when another page builder draws the home page. */
   shopUrl?: string;
   homeIsElsewhere?: boolean;
+  /** Ready-made WordPress themes, and the folder with their pictures. */
+  library?: {url: string; themes: LibraryTheme[]};
   design?: unknown;
   designId?: number;
   note?: string;
@@ -47,6 +52,7 @@ export interface Saved {id: number; key: string}
 
 export const api = {
   save: (design: Design, at: Saved | null) => post<Saved>('designs', {design, id: at?.id ?? 0, key: at?.key ?? ''}),
+  pickTheme: (slug: string) => post<Saved>(`library/${slug}`, {}),
   publish: (at: Saved) => post<{url: string}>(`designs/${at.id}/publish`, {key: at.key}),
   saveTheme: (design: Design) => post<{ok: true}>('theme-design', {design}),
   wooProducts: () => call<Product[]>('products'),

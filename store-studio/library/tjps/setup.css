@@ -1,0 +1,36 @@
+.tjps { --ink: #1a1a18; --quiet: #5e5d57; --line: #dcdad2; max-width: 1180px; color: var(--ink); font-size: 15px; line-height: 1.55; }
+.tjps * { box-sizing: border-box; }
+.tjps h2, .tjps h3, .tjps h4, .tjps p { margin: 0; color: inherit; }
+.tjps-top { display: flex; flex-wrap: wrap; gap: 20px; align-items: end; justify-content: space-between; padding: 28px 0 24px; border-bottom: 1px solid var(--ink); }
+.tjps-top p { color: var(--quiet); font-size: 14px; }
+.tjps-top h2 { font-size: 34px; font-weight: 500; line-height: 1.15; letter-spacing: -.02em; }
+.tjps-top nav, .tjps-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.tjps-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 56px; padding-top: 32px; }
+.tjps h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+.tjps h3 span { color: var(--quiet); font-size: 14px; font-weight: 400; }
+.tjps progress { display: block; appearance: none; width: 100%; height: 3px; border: 0; background: var(--line); }
+.tjps progress::-webkit-progress-bar { background: var(--line); }
+.tjps progress::-webkit-progress-value { background: var(--ink); }
+.tjps progress::-moz-progress-bar { background: var(--ink); }
+.tjps ol { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+.tjps ol li { counter-increment: n; position: relative; margin: 0; padding: 22px 0 24px 52px; border-bottom: 1px solid var(--line); }
+.tjps ol li::before { content: counter(n); position: absolute; left: 0; top: 20px; width: 30px; height: 30px; border: 1px solid var(--ink); border-radius: 50%; font-size: 14px; line-height: 28px; text-align: center; }
+.tjps ol li.is-done::before { content: '\2713'; background: var(--ink); color: #fff; }
+.tjps h4 { font-size: 16px; font-weight: 600; }
+.tjps li p, .tjps aside p { color: var(--quiet); font-size: 14px; max-width: 58ch; }
+.tjps-row { margin-top: 14px; }
+.tjps-button { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border: 1px solid var(--ink); border-radius: 3px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.tjps-button:hover { background: #efede6; color: var(--ink); }
+.tjps-button.is-main { background: var(--ink); color: #fff; }
+.tjps-button.is-main:hover { background: #3a3a35; color: #fff; }
+.tjps a:focus-visible, .tjps button:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; box-shadow: none; }
+.tjps aside ul { margin: 0 0 32px; border-top: 1px solid var(--line); }
+.tjps aside li { margin: 0; border-bottom: 1px solid var(--line); }
+.tjps aside li a { display: grid; grid-template-columns: 30px 1fr; padding: 12px 0; color: inherit; text-decoration: none; }
+.tjps aside li a:hover b { text-decoration: underline; }
+.tjps aside li span { grid-row: span 2; color: var(--quiet); }
+.tjps aside small { color: var(--quiet); font-size: 13px; }
+.tjps aside p + p { margin-top: 8px; }
+.tjps aside p a { color: inherit; }
+.tjps-note { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 20px !important; padding: 12px 16px; background: #e8efe4; font-size: 15px; }
+@media (max-width: 960px) { .tjps-body { grid-template-columns: 1fr; gap: 36px; } }

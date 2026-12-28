@@ -1,0 +1,4 @@
+# Theme zips go out through the plugin, so a price can apply. Pictures stay public.
+<FilesMatch "\.(zip|json|html)$">
+	Require all denied
+</FilesMatch>

@@ -1,4 +1,5 @@
 import {strToU8, zipSync, type Zippable} from 'fflate';
+import type {LibraryTheme} from '../api';
 import type {Design} from '../model';
 
 /**
@@ -58,12 +59,29 @@ export async function buildPack(source: Design): Promise<{filename: string; data
   const shot = /^[a-z]+$/.test(design.template) ? `previews/${design.template}.jpg` : '';
   if (files.app.includes(shot)) put('screenshot.jpg', new Uint8Array(await (await get(`./${shot}`)).arrayBuffer()), true);
 
+  return wrap(name, slug, zipSync(theme), files.guide, files.pictures);
+}
+
+/** Wraps a ready-made theme from the library, for the standalone demo. */
+export async function buildLibraryPack({slug, name}: LibraryTheme): Promise<{filename: string; data: Blob}> {
+  const [files, guide, theme] = await Promise.all([
+    get('./pack/files.json').then(r => r.json() as Promise<PackFiles>),
+    get('./library/guide.html').then(r => r.text()),
+    get(`./library/${slug}.zip`).then(r => r.arrayBuffer()),
+  ]);
+  return wrap(name, slug, new Uint8Array(theme), guide, files.pictures);
+}
+
+/** Puts a theme zip in a folder with its guide and the pictures that guide uses. */
+function wrap(name: string, slug: string, theme: Uint8Array, guide: string, pictures: PackFiles['pictures']) {
   const html = (s: string) => s.replace(/&/g, '&amp;').replace(/'/g, '&#039;');
-  const guide = files.guide.replaceAll('{{NAME}}', () => html(name)).replaceAll('{{ZIP}}', `${slug}.zip`);
-  const pictures: Zippable = {};
-  for (const [path, data] of Object.entries(files.pictures)) pictures[`${slug}-pack/guide/${path}`] = [Uint8Array.from(atob(data), c => c.charCodeAt(0)), {level: 0}];
-  const outer = zipSync({[`${slug}-pack/START-HERE.html`]: strToU8(guide), ...pictures, [`${slug}-pack/${slug}.zip`]: [zipSync(theme), {level: 0}]});
-  return {filename: `${slug}-pack.zip`, data: new Blob([outer as BlobPart], {type: 'application/zip'})};
+  const page = guide.replaceAll('{{NAME}}', () => html(name)).replaceAll('{{ZIP}}', `${slug}.zip`);
+  const files: Zippable = {[`${slug}-pack/START-HERE.html`]: strToU8(page)};
+  for (const [path, data] of Object.entries(pictures)) {
+    if (page.includes(`guide/${path}`)) files[`${slug}-pack/guide/${path}`] = [Uint8Array.from(atob(data), c => c.charCodeAt(0)), {level: 0}];
+  }
+  files[`${slug}-pack/${slug}.zip`] = [theme, {level: 0}];
+  return {filename: `${slug}-pack.zip`, data: new Blob([zipSync(files) as BlobPart], {type: 'application/zip'})};
 }
 
 interface Host {use: (name: 'downloads') => Promise<{save: (f: {filename: string; data: Blob}) => Promise<unknown>} | null>}

@@ -14,7 +14,7 @@ class Store_Studio_Pack {
 		return array(
 			__( 'Unzip the download on your computer and open START-HERE.html. It walks through every step.', 'store-studio' ),
 			__( 'In your WordPress admin, go to Appearance, Themes, Add New Theme, Upload Theme and choose the theme zip from inside the folder.', 'store-studio' ),
-			__( 'Activate it. The Store setup screen opens and takes you through WooCommerce, products and payments.', 'store-studio' ),
+			__( 'Activate it. The setup screen opens and takes you through WooCommerce, products and payments.', 'store-studio' ),
 		);
 	}
 
@@ -24,6 +24,9 @@ class Store_Studio_Pack {
 			return new WP_Error( 'zip', __( 'This server needs the PHP zip extension to build downloads.', 'store-studio' ) );
 		}
 		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( ! empty( $design['library'] ) ) {
+			return $this->wrap_library( $design['library'] );
+		}
 		$name  = trim( preg_replace( '/[^\p{L}\p{N} &\'-]+/u', ' ', $design['name'] ) );
 		$name  = '' !== $name ? $name : 'My store';
 		$slug  = sanitize_title( remove_accents( $name ) );
@@ -82,7 +85,39 @@ class Store_Studio_Pack {
 		}
 		$zip->close();
 
-		$guide = file_get_contents( STORE_STUDIO_DIR . 'guide.html' );
+		$pack = $this->wrap( $inner, $name, $slug, STORE_STUDIO_DIR . 'guide.html' );
+		wp_delete_file( $inner );
+		return $pack;
+	}
+
+	/** Ready-made themes that ship with the plugin, as scripts/import_theme.py lists them. */
+	public static function library() {
+		$file = STORE_STUDIO_DIR . 'library/index.json';
+		$list = is_readable( $file ) ? json_decode( file_get_contents( $file ), true ) : array();
+		return is_array( $list ) ? $list : array();
+	}
+
+	/** @return array|null One theme from the library. */
+	public static function library_theme( $slug ) {
+		foreach ( self::library() as $t ) {
+			if ( $slug === $t['slug'] && is_readable( STORE_STUDIO_DIR . 'library/' . $t['slug'] . '.zip' ) ) {
+				return $t;
+			}
+		}
+		return null;
+	}
+
+	private function wrap_library( $slug ) {
+		$t = self::library_theme( $slug );
+		if ( ! $t ) {
+			return new WP_Error( 'gone', __( 'This theme is no longer available. Please contact us.', 'store-studio' ) );
+		}
+		return $this->wrap( STORE_STUDIO_DIR . 'library/' . $t['slug'] . '.zip', $t['name'], $t['slug'], STORE_STUDIO_DIR . 'library/guide.html' );
+	}
+
+	/** Puts a theme zip in a folder with its guide and the pictures that guide uses. */
+	private function wrap( $theme, $name, $slug, $guide_file ) {
+		$guide = file_get_contents( $guide_file );
 		$guide = strtr( $guide, array( '{{NAME}}' => esc_html( $name ), '{{ZIP}}' => esc_html( $slug . '.zip' ) ) );
 		$outer = wp_tempnam( 'pack' );
 		$zip   = new ZipArchive();
@@ -91,11 +126,12 @@ class Store_Studio_Pack {
 		}
 		$zip->addFromString( $slug . '-pack/START-HERE.html', $guide );
 		foreach ( $this->tree( STORE_STUDIO_DIR . 'guide/' ) as $rel ) {
-			$zip->addFile( STORE_STUDIO_DIR . 'guide/' . $rel, $slug . '-pack/guide/' . $rel );
+			if ( false !== strpos( $guide, 'guide/' . $rel ) ) {
+				$zip->addFile( STORE_STUDIO_DIR . 'guide/' . $rel, $slug . '-pack/guide/' . $rel );
+			}
 		}
-		$zip->addFile( $inner, $slug . '-pack/' . $slug . '.zip' );
+		$zip->addFile( $theme, $slug . '-pack/' . $slug . '.zip' );
 		$zip->close();
-		wp_delete_file( $inner );
 		return array( 'file' => $outer, 'name' => $slug . '-pack.zip' );
 	}
 

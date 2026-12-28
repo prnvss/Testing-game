@@ -42,6 +42,7 @@ class Store_Studio_Sandbox {
 						'freeTheme'    => Store_Studio_Shop::is_free(),
 						'priceLabel'   => $sell ? Store_Studio_Shop::price_label() : '',
 						'buyUrl'       => home_url( '/' ),
+						'library'      => array( 'url' => STORE_STUDIO_URL . 'library/', 'themes' => Store_Studio_Pack::library() ),
 						'adminUrl'     => current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=store-studio' ) : '',
 					)
 				)
@@ -98,6 +99,7 @@ class Store_Studio_Sandbox {
 
 	public function routes() {
 		register_rest_route( 'store-studio/v1', '/designs', array( 'methods' => 'POST', 'callback' => array( $this, 'save' ), 'permission_callback' => '__return_true' ) );
+		register_rest_route( 'store-studio/v1', '/library/(?P<slug>[a-z0-9-]+)', array( 'methods' => 'POST', 'callback' => array( $this, 'pick' ), 'permission_callback' => '__return_true' ) );
 		register_rest_route(
 			'store-studio/v1',
 			'/designs/(?P<id>\d+)/publish',
@@ -132,12 +134,29 @@ class Store_Studio_Sandbox {
 		return is_wp_error( $id ) ? $id : rest_ensure_response( array( 'id' => $id, 'key' => $key ) );
 	}
 
+	/** Picks a ready-made theme, so it can be downloaded or bought the same way as a design. */
+	public function pick( $req ) {
+		$theme = Store_Studio_Pack::library_theme( (string) $req['slug'] );
+		if ( ! $theme ) {
+			return new WP_Error( 'missing', __( 'That theme is not available.', 'store-studio' ), array( 'status' => 404 ) );
+		}
+		if ( ! is_user_logged_in() && ! Store_Studio_Core::within_limit( 'create', 30 ) ) {
+			return new WP_Error( 'slow_down', __( 'Too many new designs from here. Try again in an hour.', 'store-studio' ), array( 'status' => 429 ) );
+		}
+		$key = wp_generate_password( 40, false );
+		$id  = self::store( array( 'name' => $theme['name'], 'library' => $theme['slug'] ), 0, array( '_key' => $key ) );
+		return is_wp_error( $id ) ? $id : rest_ensure_response( array( 'id' => $id, 'key' => $key ) );
+	}
+
 	public function publish( $req ) {
 		$id = absint( $req['id'] );
 		if ( ! self::owns( $id, $req->get_param( 'key' ) ) ) {
 			return new WP_Error( 'missing', __( 'That design could not be found. Save it again.', 'store-studio' ), array( 'status' => 404 ) );
 		}
 		$design = self::load( $id );
+		if ( ! $design || ! empty( $design['library'] ) ) {
+			return new WP_Error( 'not_a_design', __( 'Ready-made themes cannot be published as a page. Download the theme instead.', 'store-studio' ), array( 'status' => 400 ) );
+		}
 		// The page shows its own copy, so later edits stay private until published again.
 		$live = (int) get_post_meta( $id, '_live', true );
 		$live = self::store( $design, $live && get_post( $live ) ? $live : 0, array( '_kind' => 'live' ) );

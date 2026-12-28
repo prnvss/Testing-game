@@ -9,13 +9,13 @@ import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {api, wp, type Saved} from '../api';
 import type {Design} from '../model';
-import {buildPack, savePack} from './pack';
+import {GetTheme} from './GetTheme';
+import {buildPack} from './pack';
 
 interface Props {isOpen: boolean; onOpenChange: (o: boolean) => void; onSave: () => Promise<Saved>; design: Design}
 
 export function ShipDialog({isOpen, onOpenChange, onSave, design}: Props) {
   const [url, setUrl] = useState('');
-  const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const run = (fn: () => Promise<void>) => async () => {
     setError('');
@@ -25,15 +25,6 @@ export function ShipDialog({isOpen, onOpenChange, onSave, design}: Props) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     }
   };
-  const buy = run(async () => {
-    const to = api.themeUrl(await onSave());
-    // The studio usually sits in an iframe on the site; checkout needs the whole window.
-    (window.top ?? window).location.assign(to);
-  });
-  const download = run(async () => {
-    if (!wp) return setDone(await savePack(await buildPack(design)));
-    window.location.assign(api.themeUrl(await onSave()));
-  });
   const publish = run(async () => {
     setUrl((await api.publish(await onSave())).url);
   });
@@ -51,22 +42,7 @@ export function ShipDialog({isOpen, onOpenChange, onSave, design}: Props) {
             <ListItem label="Booking, order and sign-up emails" />
             <ListItem label="A full setup guide with pictures, from upload to Google" />
           </List>
-          {!wp || wp.freeTheme ? (
-            <VStack gap={3}>
-              <HStack><Button label="Download the theme" variant="primary" clickAction={download} /></HStack>
-              {done && <Banner status="success" title="Your theme is on its way" description="Unzip it and open START-HERE.html. It walks you through installing the theme and WooCommerce." />}
-            </VStack>
-          ) : wp.sellingTheme ? (
-            <HStack gap={3} vAlign="center"><Button label={`Buy the theme, ${wp.priceLabel}`} variant="primary" clickAction={buy} /></HStack>
-          ) : (
-            <Banner
-              status="info"
-              title="Theme sales are not ready yet"
-              description={wp.adminUrl ? 'Charging is on, but WooCommerce has to be active and the price above zero.' : 'Please check back soon.'}
-              endContent={wp.adminUrl ? <Link href={wp.adminUrl} target="_top">Open settings</Link> : undefined}
-            />
-          )}
-          {wp?.sellingTheme && <Text type="supporting" color="secondary">The download unlocks as soon as your payment clears.</Text>}
+          <GetTheme onSave={onSave} build={() => buildPack(design)} onError={setError} />
         </VStack>
         {wp?.canPublish && (
           <>
