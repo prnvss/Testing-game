@@ -1,5 +1,6 @@
 import {strToU8, zipSync, type Zippable} from 'fflate';
 import type {LibraryTheme} from '../api';
+import {loadShots} from '../media';
 import type {Design} from '../model';
 
 /**
@@ -56,6 +57,7 @@ export async function buildPack(source: Design): Promise<{filename: string; data
     put(path, strToU8(path === 'style.css' ? body.replaceAll('{{NAME}}', () => name).replaceAll('{{SLUG}}', slug) : body));
   }
   await Promise.all(files.app.map(async path => put(`app/${path}`, new Uint8Array(await (await get(`./${path}`)).arrayBuffer()), !/\.(js|css)$/.test(path))));
+  for (const [file, data] of Object.entries(await loadShots())) put(`app/previews/blocks/${file}`, Uint8Array.from(atob(data), c => c.charCodeAt(0)), true);
   const shot = /^[a-z]+$/.test(design.template) ? `previews/${design.template}.jpg` : '';
   if (files.app.includes(shot)) put('screenshot.jpg', new Uint8Array(await (await get(`./${shot}`)).arrayBuffer()), true);
 

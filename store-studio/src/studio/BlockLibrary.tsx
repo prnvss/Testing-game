@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {ArrowLeft} from 'lucide-react';
 import {AspectRatio} from '@astryxdesign/core/AspectRatio';
 import {Button} from '@astryxdesign/core/Button';
@@ -8,7 +8,7 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Heading, Text} from '@astryxdesign/core/Text';
-import {appUrl} from '../media';
+import {appUrl, hasShots, loadShots, type Shots} from '../media';
 import {FAMILIES, SECTIONS} from '../storefront/sections';
 import {DRAG} from '../storefront/storefront';
 
@@ -18,6 +18,14 @@ interface Props {onAdd: (type: string, variant: string) => void; onClose: () => 
 export function BlockLibrary({onAdd, onClose}: Props) {
   const [type, setType] = useState('*');
   const [family, setFamily] = useState('*');
+  const [shots, setShots] = useState<Shots>();
+  useEffect(() => {
+    if (hasShots) loadShots().then(setShots, () => setShots({}));
+  }, []);
+  const shot = (name: string) => {
+    if (!hasShots) return appUrl(`previews/blocks/${name}`);
+    return shots?.[name] && `data:image/jpeg;base64,${shots[name]}`;
+  };
   const groups = SECTIONS
     .filter(d => type === '*' || d.type === type)
     .map(d => ({...d, styles: d.styles.filter(s => !s.old && (family === '*' || s.family === family))}))
@@ -48,7 +56,7 @@ export function BlockLibrary({onAdd, onClose}: Props) {
                 }}
                 onClick={() => onAdd(d.type, st.id)}
               >
-                <AspectRatio ratio={3 / 2}><img src={appUrl(`previews/blocks/${d.type}-${st.id}.jpg`)} alt="" loading="lazy" draggable={false} style={{objectFit: 'cover', objectPosition: 'top'}} /></AspectRatio>
+                <AspectRatio ratio={3 / 2}><img src={shot(`${d.type}-${st.id}.jpg`)} alt="" loading="lazy" draggable={false} style={{objectFit: 'cover', objectPosition: 'top'}} /></AspectRatio>
                 <VStack padding={2}><Text weight="semibold" maxLines={1}>{st.label}</Text><Text type="supporting" color="secondary">{st.family}</Text></VStack>
               </ClickableCard>
             ))}

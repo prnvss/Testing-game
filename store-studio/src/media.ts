@@ -33,3 +33,18 @@ export function creditsFor(json: string): Credit[] {
   if (used.some(n => APPAREL.has(n))) out.push({label: 'Medusa demo store (apparel)', href: 'https://github.com/medusajs/medusa'});
   return out;
 }
+
+/** The demo keeps the block pictures in one file, in base64, because its host limits how many files a page may have. */
+export type Shots = Record<string, string>;
+const bundle = document.querySelector<HTMLMetaElement>('meta[name="store-studio-shots"]')?.content;
+let loading: Promise<Shots> | undefined;
+export const hasShots = Boolean(bundle);
+export const loadShots = (): Promise<Shots> => loading ??= bundle
+  ? fetch(new URL(bundle, document.baseURI)).then(r => {
+    if (!r.ok) throw new Error('The block pictures could not be loaded.');
+    return r.json() as Promise<Shots>;
+  }).catch((e: unknown) => {
+    loading = undefined;
+    throw e;
+  })
+  : Promise.resolve<Shots>({});

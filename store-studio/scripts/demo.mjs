@@ -14,9 +14,13 @@ cpSync(`${plugin}library`, `${out}library`, {recursive: true, filter: p => !/ind
 const text = Object.fromEntries(tree(`${plugin}theme`).map(p => [p, read(`theme/${p}`).replaceAll('{{VERSION}}', version)]));
 for (const p of ['inc/core.php', 'inc/forms.php']) text[p] = read(p);
 for (const p of ['index.html', 'store.html', 'blocks.html', 'schema.json']) text[`app/${p}`] = read(`app/${p}`);
+// The demo's host allows 512 files, so the block pictures travel as one.
+const shots = `${plugin}app/previews/blocks/`;
+rmSync(`${out}previews/blocks`, {recursive: true});
+writeFileSync(`${out}previews/blocks.json`, JSON.stringify(Object.fromEntries(tree(shots).map(p => [p, readFileSync(shots + p).toString('base64')]))));
 mkdirSync(`${out}pack`);
-writeFileSync(`${out}pack/files.json`, JSON.stringify({guide: read('guide.html'), pictures: Object.fromEntries(tree(`${plugin}guide`).map(p => [p, readFileSync(`${plugin}guide/${p}`).toString('base64')])), text, app: tree(`${plugin}app`).filter(p => !/\.(html|json)$/.test(p))}));
+writeFileSync(`${out}pack/files.json`, JSON.stringify({guide: read('guide.html'), pictures: Object.fromEntries(tree(`${plugin}guide`).map(p => [p, readFileSync(`${plugin}guide/${p}`).toString('base64')])), text, app: tree(`${plugin}app`).filter(p => !/\.(html|json)$|^previews\/blocks\//.test(p))}));
 
 const about = 'An online store builder sandbox. Pick one of nineteen ready-made store templates with scroll animations, drag in blocks such as headers, heroes, product grids, booking forms and footers from nineteen visual styles, edit products, colours, fonts, motion and SEO, preview on desktop, tablet and phone, try the shop with a working bag and demo checkout, and download the design as a WordPress theme zip. Also has ready-made WordPress themes with starter sites. A website builder or theme customizer for shops.';
-writeFileSync(`${out}index.html`, readFileSync(`${out}index.html`, 'utf8').replace('</title>', `</title>\n    <meta name="claude:search" content="${about}">`));
+writeFileSync(`${out}index.html`, readFileSync(`${out}index.html`, 'utf8').replace('</title>', `</title>\n    <meta name="claude:search" content="${about}">\n    <meta name="store-studio-shots" content="./previews/blocks.json">`));
 console.log(`store-studio/demo: ${tree(out).length} files`);
