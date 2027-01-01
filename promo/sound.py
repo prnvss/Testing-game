@@ -2,14 +2,17 @@
    python3 promo/sound.py out.wav      needs numpy, scipy, numba"""
 import sys, numpy as np, scipy.signal as sg, scipy.io.wavfile as wavfile
 from numba import njit
-SR=48000; DUR=32.0; N=int(SR*DUR); rng=np.random.default_rng(11); TAU=2*np.pi
+SR=48000; DUR=39.0; N=int(SR*DUR); rng=np.random.default_rng(11); TAU=2*np.pi
 def T(d): return np.arange(int(d*SR))/SR
 def mid(n): return 440*2**((n-69)/12)
 def bus(): return np.zeros((N,2))
 B={k:bus() for k in('kick','bass','snare','hats','chord','lead','pad','fx','ui','imp')}
+# film.html splices six site shots into the cut. Cues keep the clock of the scenes around them; X moves them to film time.
+CUTS=[(18,1),(19,1),(20,1),(21.3,1),(24.5,1.5),(25.25,1.5)];FILM=False
+def X(t): return t+sum(n for a,n in CUTS if t>=a-1e-6)
 def put(b,t,x,g=1.0,pan=0.0):
     """equal-power pan; x mono or stereo"""
-    i=int(round(t*SR)); x=np.asarray(x)
+    i=int(round((t if FILM else X(t))*SR)); x=np.asarray(x)
     if x.ndim==1: a=(pan+1)*np.pi/4; x=np.stack([x*np.cos(a),x*np.sin(a)],1)*1.414*.75
     if i<0: x=x[-i:]; i=0
     n=min(len(x),N-i)
@@ -113,9 +116,10 @@ CH=[[53,60,63,67,68],[49,56,60,63,65],[56,60,63,67,70],[51,58,61,65,68]]       #
 RT=[29,25,32,27]
 ch=lambda t:int(((t-3)//2))%4
 kicks=[]
-def k(t,g=1): kicks.append(t);put('kick',t,K,g)
+def k(t,g=1): kicks.append(t if FILM else X(t));put('kick',t,K,g)
 SW=.012                                                              # a little swing on the off-sixteenths
-def groove(a,b,hats=1,clapg=1,bass=1,chords=1,fill=False):
+def groove(a,b,hats=1,clapg=1,bass=1,chords=1):   # a and b are film time
+    global FILM;FILM=True
     for s in range(int(round(a*8)),int(round(b*8))):
         t=s/8+(SW if s%2 else 0);st=s%16
         if st in(0,4,8,12) or st==7 and s%32>15 or st==14 and s%32>15: k(s/8,1 if st%4==0 else .78)
@@ -129,7 +133,7 @@ def groove(a,b,hats=1,clapg=1,bass=1,chords=1,fill=False):
             r=RT[ch(s/8)];m={2:(0,.11,1),3:(12,.06,.7),6:(0,.16,1.1),8:(0,.05,.5),10:(7,.1,.9),11:(12,.07,1.1),14:(0,.11,1),15:(10,.07,.8)}.get(st)
             if m: put('bass',t,bassn(r+m[0]+(12 if r<27 else 0),m[1],800+500*bass,m[2],-5 if st==6 else None),.9*bass)
         if chords and st in(0,3,6,10,13): put('chord',t,stab(CH[ch(s/8)],.13 if st!=6 else .22,2400+1900*(st in(0,6)),.95),.62*chords*(1 if st in(0,6) else .72))
-
+    FILM=False
 # 0.0 letters flicker on, 0.8 they lock
 for i in range(19): put('ui',.08+i*.021,pluck([77,80,84,87,89,92][(i*5)%6]-(12 if i%3==0 else 0),.16,.6),.2+.1*(i%2),(-1)**i*.7)
 for i in range(18): put('ui',.3+i*.026,tick(2000+300*((i*7)%9),.018),.16,((i*5)%9)/4.5-1)
@@ -188,10 +192,11 @@ put('fx',15.3,whoosh(.72,.68,130,5200,0,0),.85);put('imp',15.84,impact(33,1.5),.
 for i,t in enumerate((16.0,16.25,16.5,16.625,16.75,16.8125,16.875,16.9375)): put('snare',t,F(C,1200+1100*i,.7),.3+.06*i)
 put('fx',15.9,riser(1.08,220,12000,53),.52)
 # 17 drop: one verb a second, each with its own gesture
-put('imp',17.0,impact(40,1.3),.7);groove(17,21.5,1,1,1.05,1)
-for s in range(17*8,172):                                            # hook
+put('imp',17.0,impact(40,1.3),.7);groove(17,21,1,1,1.05,1);groove(21,25.5,1.1,1,1.05,1.05);FILM=True
+for s in range(17*8,204):                                            # hook
     st=s%32;h={0:77,3:80,6:84,10:82,12:80,15:77,16:75,19:77,22:80,26:84,28:87,30:84}.get(st)
-    if h: put('lead',s/8+(SW if s%2 else 0),pluck(h,.26,1),.34,.25 if s%2 else -.25)
+    if h: put('lead',s/8+(SW if s%2 else 0),pluck(h,.26,1),.34 if s<168 else .3,.25 if s%2 else -.25);s>=168 and put('lead',s/8+(SW if s%2 else 0),epiano(h+12,.4,.7),.2,-.4)
+FILM=False
 for t,n,v in((17,65,AH),(17.375,68,OH),(18.5,72,AH),(19,63,AH),(19.375,65,OH),(20.5,70,EE)): put('lead',t,vox(n,.3,OH,v),.36)
 for i in range(7): put('ui',17.14+i*.045,pop(260+35*i,620+70*i,.04),.28,(-.7,.3,-.5,.6,0,.4,.7)[i])
 put('fx',17.3,whoosh(.28,.7,500,3800,.7,.1),.42);put('ui',17.55,click(),.62,.1);put('ui',17.56,coin()[:int(.25*SR)],.16)
@@ -211,17 +216,39 @@ rv=impact(60,.5)[::-1]*.5;put('fx',22.9-.02,whoosh(.3,.86,300,9000,.5,-.5),1.0);
 for i in range(9): put('ui',22.9+i*.022,pluck(60+[0,3,7,8,12,15,19,20,24][i],.1,.7),.28,.7-i*.16)
 put('chord',23.1,stab(CH[1],.28,4600),.75);put('imp',23.1,impact(44,.6),.4);put('fx',23.16,riser(.34,800,11000),.4)
 # 23.5 back in for the last run
-put('imp',23.5,impact(40,1.0),.55);groove(23.5,25.25,1,1,1.05,1)
-for s in range(188,202):
-    h={0:84,3:87,6:91,8:89,10:87,12:84}.get((s-188)%16)
+put('imp',23.5,impact(40,1.0),.55);groove(27.5,32.25,1,1,1.05,1);FILM=True
+for s in range(220,258):
+    h={0:84,3:87,6:91,8:89,10:87,12:84}.get((s-220)%16)
     if h: put('lead',s/8+(SW if s%2 else 0),pluck(h,.26,1.1),.34,.25 if s%2 else -.25)
+# the site shots, in film time: each opens on an air push and has the sound of what you see
+for t in(18,20,22,24.3,28.5,30.75): put('fx',t-.1,whoosh(.34,.42,300,5600,-.3,.3),.62);put('imp',t,impact(50,.45),.3);put('chord',t,stab(CH[ch(t)],.2,4200),.4)
+def sweep(f0,f1,d,g=1): t=T(d);x=t/d;f=f0*(f1/f0)**(x*x*(3-2*x));p=TAU*np.cumsum(f)/SR;return fade((np.sin(p)+.35*np.sin(2*p)+.12*np.sin(3*p))*np.sin(np.pi*x)**.6*g*.5,.02)   # the sound of something stretching
+put('ui',18.0,click(),.5,-.7);put('ui',18.02,sweep(220,700,.26),.34,-.2);put('ui',18.25,tick(2400,.03),.4,.5);put('ui',18.36,click(),.6,-.4);put('fx',18.37,whoosh(.34,.6,400,3200,-.7,.3),.4);put('ui',18.66,block(230),.75);put('imp',18.66,impact(60,.3),.35);put('ui',18.7,pop(300,900,.09),.4)
+put('ui',19.9,pop(200,700,.1),.4,.2)
+for i in range(3): put('ui',20.02+i*.05,pop(150+60*i,520+150*i,.13),.5,(-.4,.4,0)[i])
+put('fx',20.05,whoosh(.45,.7,160,5200,0,0),.75)
+put('ui',22.0,sweep(900,260,.3),.26,.5);put('ui',24.3,sweep(300,980,.3),.28);put('ui',24.58,tick(3000,.05),.4)
+put('ui',28.52,sweep(360,1050,.32),.42);put('ui',28.84,pop(420,1300,.08),.55);put('fx',28.84,whoosh(.3,.4,500,5200,0,0),.55)
+put('ui',30.58,pop(180,620,.14),.7);put('ui',30.78,sweep(300,820,.3),.34,.2);put('ui',31.08,pop(500,1100,.06),.4,.35)
+for i,t in enumerate((20.34,20.5,20.66,20.82)): put('ui',t,click(),.55,-.35);put('lead',t,vox((65,68,72,77)[i],.24,(OH,AH,EE,AH)[i],AH),.32,.2);put('ui',t,pluck((77,80,84,89)[i],.18,1),.3,.3)
+for i in range(30): u=i/29;put('ui',22.26+.7*(u+.045*np.sin(4*np.pi*u)),tick(1700-420*np.sin(np.pi*u),.014),.26,.35)
+put('fx',22.2,whoosh(.45,.5,300,3600,0,0),.38);put('fx',22.55,whoosh(.45,.5,350,4600,0,0),.42)
+for i in range(9): put('lead',24.42+i*.085,epiano([72,75,79,80,84,87,91,92,96][i],.7,.7),.22,-.7+i*.17)
+put('fx',24.45,whoosh(.8,.5,260,3400,-.8,.8),.5)
+for i,t in enumerate((29.22,29.34,29.46,29.58)): put('ui',t,key_(),.6,-.1);put('ui',t,pluck((72,75,79,84)[i],.14,.8),.22,(-1)**i*.3)
+put('ui',29.66,pop(500,1700,.12),.5);put('ui',29.66,coin(),.28)
+put('fx',30.8,whoosh(.48,.6,300,5600,-.3,.6),.6);put('fx',30.95,whoosh(.3,.8,600,4200,-.6,.5),.34)
+for i,t in enumerate((31.25,31.55,31.85)):
+    if i: put('fx',t-.3,whoosh(.32,.8,600,4200,-.6,.5),.34)
+    put('ui',t,pop(210+40*i,640+90*i,.1),.75,.3);put('ui',t+.012,coin(),.42,.35);put('ui',t+.21,pop(260,480,.05),.25,.3);put('imp',t,impact(62,.25),.3)
+FILM=False
 t=T(.62);put('ui',23.5,fade(np.sin(TAU*np.cumsum(700+700*np.sin(np.pi*t/.62)+40*np.sin(TAU*9*t))/SR)*np.sin(np.pi*t/.62)),.12,0);put('ui',24.06,pop(600,1900,.12),.42)
 for i in range(3): put('ui',24.54+i*.17,coin(),.44-.05*i,(-.4,.4,0)[i]);put('ui',24.52+i*.17,pop(220,520),.3)
 t=T(.42);put('fx',25.25,fade(np.sin(TAU*np.cumsum(260-130*t/.42)/SR)*.5*np.sin(np.pi*t/.42)),.45);put('fx',25.36,riser(.3,300,5000),.35);k(25.25);k(25.5,.8)
 for i in range(6): put('snare',25.26+i*.0625,F(C,1800+900*i),.24+.05*i)
 put('fx',25.58,whoosh(.52,.25,260,11000,0,0),1.25);put('imp',25.64,impact(46,.7),.75);put('fx',25.64,fade(bl(110*2**(3*T(.4)/.4),.4)*np.exp(-T(.4)/.16)),.16)
 # 26 offer and roll call, full band
-put('chord',26,stab(CH[0],.3,3600),.7);put('imp',26.0,impact(40,.8),.4);groove(26,28.75,1,1,1.05,.95)
+put('chord',26,stab(CH[0],.3,3600),.7);put('imp',26.0,impact(40,.8),.4);groove(33,35.75,1,1,1.05,.95)
 for i in range(6): put('lead',26.56+i*.0625,epiano((84,87,91,94,96,99)[i],.8,.8),.3,-.5+i*.2)
 for i in range(8): t=27.25+i*.18;put('ui',t+.1,tick(1300+130*i,.04),.36,(-1)**i*.2);put('ui',t+.1,pluck((65,68,72,75,77,80,84,87)[i],.16,1),.36,(-1)**i*-.3)
 put('fx',28.1,riser(.68,300,12000,65),.42)
@@ -235,6 +262,7 @@ for i,n in enumerate((84,87,91,96,99,103)): put('lead',E+i*.0625,epiano(n,1.3,.8
 
 # silences are part of the score: nothing musical rings through them
 def gate(names,a,b,f=.012):
+    a,b=X(a),X(b)
     e=np.ones(N);i,j,m=int(a*SR),int(b*SR),int(f*SR);e[i:j]=0;e[i-m:i]=np.linspace(1,0,m);e[j:j+m]=np.linspace(0,1,m)
     for n in names:B[n]*=e[:,None]
 gate(('kick','bass','hats','chord','lead','snare'),21.5,22.0);gate(('bass','chord'),25.64,25.995);gate(('kick','bass','hats'),28.78,29.595)
@@ -252,7 +280,7 @@ lp=lambda x,f,o=2:sg.sosfilt(sg.butter(o,f,'low',fs=SR,output='sos'),x,axis=0)
 duck=np.ones(N);t=T(.3);shape=1-np.exp(-((t/.075)**1.6))
 for a in kicks:
     i=int(a*SR);n=min(len(t),N-i)
-    if not(21.5<=a<22 or 28.78<=a<29.59): duck[i:i+n]=np.minimum(duck[i:i+n],shape[:n])
+    if not(25.5<=a<26 or 35.78<=a<36.59): duck[i:i+n]=np.minimum(duck[i:i+n],shape[:n])
 D=lambda amt:(1-amt*(1-duck))[:,None]
 def verb(x,d,pre,bright,low=260):   # velvet-noise-like stereo tail whose highs die first, plus early reflections
     n=int(d*1.15*SR);t=np.arange(n)/SR;ir=np.zeros((n,2))
@@ -281,7 +309,7 @@ M['ui']=hp(B['ui'],150)*.92
 M['imp']=hp(B['imp'],34)*.42
 room=verb(M['snare']*.8+M['ui']*.55+M['hats']*.1+M['chord']*.3,.55,.006,9000)
 hall=verb(M['lead']*.9+M['pad']*.5+M['chord']*.5+M['fx']*.45+M['imp']*.4+M['snare']*.2,2.2,.024,7500,320)
-g=np.ones(N);i,j=int(21.5*SR),int(22.95*SR);g[i:j]=np.maximum(0,np.exp(-T((j-i)/SR)/.05)[:j-i]);g[j:j+2400]=np.linspace(0,1,2400)   # dry air for the joke
+g=np.ones(N);i,j=int(25.5*SR),int(26.95*SR);g[i:j]=np.maximum(0,np.exp(-T((j-i)/SR)/.05)[:j-i]);g[j:j+2400]=np.linspace(0,1,2400)   # dry air for the joke
 echo=pingpong(M['lead'],.375)*D(.3)
 if '--stems' in sys.argv:
     for n,x in M.items(): print('%-6s %6.1f dB'%(n,20*np.log10(np.sqrt((x**2).mean())+1e-9)))
@@ -298,7 +326,7 @@ def loud(x):   # ITU-R BS.1770 integrated loudness
     y=sg.lfilter([1.53512485958697,-2.69169618940638,1.19839281085285],[1,-1.69065929318241,.73248077421585],x,axis=0);y=sg.lfilter([1,-2,1],[1,-1.99004745483398,.99007225036621],y,axis=0)
     w=int(.4*SR);c=np.cumsum(np.vstack([[0,0],y**2]),0);z=((c[w::4800]-c[:-w:4800][:len(c[w::4800])])/w).sum(1);L=-.691+10*np.log10(z+1e-12);z=z[L>-70];r=-.691+10*np.log10(z.mean())-10;return -.691+10*np.log10(z[-.691+10*np.log10(z)>r].mean())
 # quiet before loud: the opening and the walk sit back so the beats land
-au=np.interp(np.arange(N)/SR,(0,3.45,3.5,13.95,14.1,16.6,16.99,17,32),(.6,.62,1,1,.8,.78,.9,1,1));mix*=au[:,None]
+au=np.interp(np.arange(N)/SR,(0,3.45,3.5,13.95,14.1,16.6,16.99,17,39),(.6,.62,1,1,.8,.78,.9,1,1));mix*=au[:,None]
 mix*=10**((-15-loud(mix))/20);c=lambda s:np.exp(-1/(s*SR));mix*=comp(mix,-9.,1.8,c(.022),c(.16))[:,None]
 mix=up(lambda v:np.tanh(v*1.12)/1.12,mix)
 def limit(x,ceil):   # look-ahead limiter on the 4x oversampled peak
@@ -309,6 +337,6 @@ def limit(x,ceil):   # look-ahead limiter on the 4x oversampled peak
     h=np.hanning(w);h/=h.sum();return x*np.minimum(np.convolve(o,h,'same'),1)[:,None]
 tgt=-14.0;gain=1.
 for _ in range(5): y=limit(mix*gain,10**(-1.3/20));gain*=10**((tgt-loud(y))/20)
-y=limit(mix*gain,10**(-1.3/20));f=np.ones(N);i=int(31.0*SR);f[i:]=np.cos(np.linspace(0,np.pi/2,N-i))**1.5;y*=f[:,None]
+y=limit(mix*gain,10**(-1.3/20));f=np.ones(N);i=int(38.0*SR);f[i:]=np.cos(np.linspace(0,np.pi/2,N-i))**1.5;y*=f[:,None]
 print('loudness %.1f LUFS, true peak %.2f dBTP'%(loud(y),20*np.log10(np.abs(sg.resample_poly(y,4,1,axis=0)).max())))
 wavfile.write(sys.argv[1],SR,np.round(np.clip(y+(rng.random(y.shape)-rng.random(y.shape))/32768,-1,1)*32767).astype(np.int16))
