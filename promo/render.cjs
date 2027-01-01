@@ -1,6 +1,6 @@
-// node promo/render.cjs sheet <from> <to> <step> <out.jpg>   |   node promo/render.cjs film <out.mp4> [fps] [subframes]
+// node promo/render.cjs sheet <from> <to> <step> <out.jpg>   |   node promo/render.cjs film <out.mp4> [fps] [subframes] [from] [to]
 const {chromium}=require('playwright'),{spawn,execFileSync}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');
-const [,,mode,...a]=process.argv,URL='file://'+__dirname+'/film.html',DUR=39;
+const [,,mode,...a]=process.argv,URL='file://'+__dirname+'/film.html',DUR=41;
 const open=async(b,w=1920)=>{const p=await b.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:w/1920});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(URL);await p.evaluate(()=>ready);return p};
 const shot=(c,t,q,fmt='jpeg')=>c.p.evaluate(t=>{seek(t);return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))},t).then(()=>c.s.send('Page.captureScreenshot',{format:fmt,quality:q,optimizeForSpeed:true})).then(r=>Buffer.from(r.data,'base64'));
 (async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'film-'));const b=await chromium.launch({args:['--allow-file-access-from-files','--disable-dev-shm-usage']});
@@ -10,9 +10,9 @@ if(mode=='sheet'){const[f,to,st]=a.map(Number),T=[];for(let t=f;t<to-1e-6;t+=st)
 else{const out=a[0],fps=+(a[1]||60),C=4,DEF=+(a[2]||6);
   // Fast moves need many samples per frame or the blur shows steps. The shop walk is made of stills, so it stays sharp.
   const FAST=[[1.5,1.9],[3.05,3.65],[5.56,5.85],[6.65,7.25],[9.7,9.85],[11.1,11.6],[13.2,13.6],[14.05,15.4],[15.4,15.95],[17,17.6],[19,19.6],[20.7,21.3],[21.75,22.2],[22.85,23.2],[25.6,26.1],[28.68,28.95]];
-  const CUTS=[[18,1,12],[19,1,12],[20,1,16],[21.3,1,8],[24.5,1.5,12],[25.25,1.5,16]]; // the spliced site shots, as in film.html, and their samples
+  const CUTS=[[18,1,12],[19,1,12],[20,1,16],[21.3,1,8],[24.5,1.5,12],[25.25,1.5,16],[26,2,16]]; // the spliced site shots, as in film.html, and their samples
   const subs=n=>{let t=n/fps+1e-6;for(const[at,len,q]of CUTS){if(t<at)break;if(t<at+len)return q;t-=len}return t>=15.95&&t<17?1:FAST.some(([x,y])=>t>=x&&t<y)?16:DEF};
-  const N=DUR*fps,jobs=[];for(let i=0;i<N;){let e=i+1;while(e<N&&e-i<45&&subs(e)==subs(i))e++;jobs.push([i,e,subs(i),jobs.length]);i=e}const parts=jobs.map((_,i)=>`${dir}/${String(i).padStart(3,0)}.mkv`);
+  const N=Math.round((+a[4]||DUR)*fps),jobs=[];for(let i=Math.round((+a[3]||0)*fps);i<N;){let e=i+1;while(e<N&&e-i<45&&subs(e)==subs(i))e++;jobs.push([i,e,subs(i),jobs.length]);i=e}const parts=jobs.map((_,i)=>`${dir}/${String(i).padStart(3,0)}.mkv`);
   await Promise.all([...Array(C)].map(async()=>{let c=await page();for(let j;(j=jobs.shift());){const id=j[3],sub=j[2];
     // each finished frame is the average of `sub` moments inside it: real motion blur
     const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-c:v','mjpeg','-framerate',fps*sub,'-i','-','-vf',(sub>1?`tmix=frames=${sub},select='eq(mod(n\\,${sub})\\,${sub-1})',setpts=N/${fps}/TB,`:'')+'scale=out_color_matrix=bt709:out_range=tv,format=yuv444p','-r',fps,'-c:v','libx264','-preset','ultrafast','-qp','8',parts[id]],{stdio:['pipe','inherit','inherit']});

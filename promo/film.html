@@ -24,7 +24,7 @@ img{display:block}
 <div id="f"></div>
 <script>
 'use strict';
-const F=document.getElementById('f'),DUR=39;
+const F=document.getElementById('f'),DUR=41;
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,b)=>cl((t-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k;
 const out=x=>x>=1?1:1-Math.pow(2,-10*x),o3=x=>1-(1-x)**3,in3=x=>x**3,in5=x=>x**5;
 const io=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,io5=x=>x<.5?16*x**5:1-(-2*x+2)**5/2;
@@ -324,9 +324,23 @@ shotOf(25.25,1.5,d=>{const ho=el(d,'inset:0'),w=screen(ho);full(w,'s/sell.jpg');
     bag(bx,by-(n?46*j:0),mix(300,46*z,k),`rgb(${cc},${cc},${cc})`,(n?B*16:0)+Math.sin(k*Math.PI)*-14,n?1+.3*Math.exp(-q*9):1,n?1-.4*Math.exp(-q*16)*Math.cos(q*30):1,r>.02?'#fff':'none');
     bd.textContent=n||'';op(bd,n?1:0);bd.style.transform=`translate(${bx+84}px,${by-62-(n?46*j:0)}px) scale(${n?1+.8*Math.exp(-q*11):0})`}});
 
+// Reached: every dot is somebody who saw it. They light up outwards while the number climbs, and the leading 1 lands on the beat
+shotOf(26,2,d=>{const c=el(d,'left:0;top:0','','canvas');c.width=1920;c.height=1080;const g=c.getContext('2d'),D=[];
+  for(let y=0;y<27;y++)for(let x=0;x<48;x++){const X=x*40+20,Y=y*40+20,a=X-960,b=Y-540;D.push({X,Y,r:Math.hypot(a,b*1.15)+R(-70,70),h:(Math.atan2(b,a)*57.3+a*.05+560)%360,k:R(.5,1),f:R(0,6.3),m:P(Math.hypot(a/800,(b-10)/270),.86,1.3)})}
+  const N=txt(d,'100,000+',310,{tk:-.045}),W=txt(d,'impressions reached',92),w1=N.L[0].w,from=[0,.3,.2,.2,.12,.06,0,0],turn=[0,1,2,0,3,4,6];
+  const cols=N.L.map((l,i)=>{if(i<1||i==3||i==7)return null;l.e.textContent='';const b=el(N.box,`left:${l.cx-110}px;top:-175px;width:220px;height:350px;overflow:hidden;-webkit-mask-image:linear-gradient(#0000,#000 17%,#000 83%,#0000)`),s=el(b,`left:0;top:0;width:220px;font:600 310px/350px Inter;text-align:center`,[...Array(turn[i]*10+2)].map((_,n)=>`<div style="height:350px">${n%10}</div>`).join(''));return{b,s,n:turn[i]*10}});
+  return u=>{const H=1,hit=u-H,z=mix(.97,1.03,u/2)*(1+.07*Math.exp(-Math.max(0,hit)*9)*(hit>=0?1:0)),front=1250*Math.pow(P(u,0,H),1.5),wave=hit>0?hit*1900:-999;
+    N.at(960-(w1/2)*(1-out(P(u,H,H+.25))),500,z);W.at(960,728,mix(.97,1.02,u/2));
+    N.L.forEach((l,i)=>{if(i==0||i==7){const q=hit<0?0:1;op(l.e,q);l.e.style.transform=i?`scale(${spr(hit,15,8)})`:`translateY(${-300*(1-out(P(hit,0,.22)))}px)`}
+      else if(i==3)op(l.e,P(u,from[i],from[i]+.05));
+      else{const o=cols[i],x=P(u,from[i],H-.16+(i-1)*.032);op(o.b,P(u,from[i],from[i]+.05));o.s.style.transform=`translateY(${-350*o.n*(1-Math.pow(1-x,2.1))}px)`}
+      const q=hit<0?0:Math.exp(-hit*3.2),h=(i*46+300)%360,n=q;const e=cols[i]?cols[i].s:l.e;e.style.color=`hsl(${h} 100% ${mix(100,68,q)}%)`;if(cols[i])cols[i].b.style.filter=n>.03?`drop-shadow(0 0 ${26*n}px hsl(${h} 100% 55%))`:'none';else glow(e,`hsl(${h} 100% 55%)`,n)});
+    W.L.forEach((l,i)=>{const k=out(P(u,.3+i*.014,.62+i*.014));l.e.style.transform=`translateY(${(1-k)*46}px)`;op(l.e,k)});
+    g.clearRect(0,0,1920,1080);for(const q of D){const on=P(front,q.r,q.r+60);if(on<=0||q.m<=0)continue;const fr=Math.exp(-Math.max(0,front-q.r)/150)*(hit<0?1:0),wv=Math.exp(-(((wave-q.r)/130)**2)),e=Math.max(fr,wv),tw=.75+.25*Math.sin(u*5+q.f);
+      g.globalAlpha=q.m*on*Math.min(1,(.3+.3*q.k)*tw+e*.8);g.fillStyle=`hsl(${q.h} 100% ${62+e*22}%)`;g.beginPath();g.arc(q.X,q.Y,3.2+1.6*q.k+e*8,0,6.3);g.fill()}}});
 window.ready=(async()=>{await Promise.all([...document.fonts].map(f=>f.load()));S.forEach(s=>s.draw=s.build(s.d));CUTS.forEach(s=>s.draw=s.build(s.d));await Promise.all([...document.images].map(i=>i.decode().catch(()=>{throw Error('missing '+i.src)})))})();
 window.seek=g=>{let t=g,cut=null;for(const c of CUTS){if(t<c.at-1e-6)break;if(t<c.at+c.len-1e-6){cut=c;cut.u=t-c.at;break}t-=c.len}
-  CUTS.forEach(c=>{c.d.style.display=c==cut?'block':'none'});if(cut){cut.draw(cut.u);t=-1}S.forEach(s=>{const on=t>=s.a&&t<s.b;s.d.style.display=on?'block':'none';if(on)s.draw(t)})};
+  CUTS.forEach(c=>{c.d.style.display=c==cut?'block':'none'});if(cut){cut.draw(cut.u);t=cut.at==26&&cut.u<.2?26+cut.u:-1}S.forEach(s=>{const on=t>=s.a&&t<s.b&&(s.a<26?!(g>=35):!cut);s.d.style.display=on?'block':'none';if(on)s.draw(t)})};
 // Opened by hand, the page simply plays (add #12.5 to hold one moment).
 if(!navigator.webdriver)ready.then(()=>{const fit=()=>F.style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`;fit();onresize=fit;const h=+location.hash.slice(1);if(h)return seek(h);const t0=performance.now();(function go(){seek((performance.now()-t0)/1000%DUR);requestAnimationFrame(go)})()});
 </script></html>

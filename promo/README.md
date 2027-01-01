@@ -1,6 +1,6 @@
 # Promo film
 
-`dist/tj-frames-x-ps-sites-promo.mp4`: 39 seconds, 1920 x 1080, 60 frames a second, with sound.
+`dist/tj-frames-x-ps-sites-promo.mp4`: 41 seconds, 1920 x 1080, 60 frames a second, with sound.
 
 - `film.html` is the picture. Open it in a browser to play it silently, or add `#12.5` to the address to hold one moment. All words and timings are in this file.
 - `sound.py` makes the music and sound effects from scratch. No samples or outside music are used.
@@ -15,4 +15,4 @@ ffmpeg -i picture.mp4 -i score.wav -c:v copy -c:a aac -b:a 320k -aac_pns 0 -aac_
 
 Check part of the film quickly with `node render.cjs sheet <from> <to> <step> out.jpg`. If a cut moves in `film.html`, move its sound in `sound.py` too: both use the same times in seconds.
 
-The six shots of real sites (drag, style, scroll, animate, find, sell) are spliced in by `CUTS`, which is listed in all three files. Scenes before and after keep their own clock, so changing a shot's length means changing it in each list.
+The six shots of real sites (drag, style, scroll, animate, find, sell) and the "100,000+ impressions reached" count are spliced in by `CUTS`, which is listed in all three files. Scenes before and after keep their own clock, so changing a shot's length means changing it in each list.
