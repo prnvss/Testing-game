@@ -3,7 +3,7 @@ import {imageUrl} from '../media';
 import {GLYPHS} from './glyphs';
 import {defOf} from './sections';
 
-export interface UiState {tab?: string; sort?: string; cols?: number; slide?: number; paused?: boolean; spot?: number}
+export interface UiState {tab?: string; sort?: string; cols?: number; slide?: number; paused?: boolean; spot?: number; /** Slide shown before this one. */ was?: number}
 export interface Ctx {
   design: Design;
   edit: boolean;

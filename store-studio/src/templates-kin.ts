@@ -2,21 +2,19 @@ import type {Item, Look, Motion, Product, Section} from './model';
 import {foot, links, m, p, s} from './template-tools';
 
 /**
- * Eight designs that follow the layout, rhythm and type of well-known business themes: a classic
- * corporate site, a software company, a portfolio, a sushi bar, a burger bar, an agency and home care.
+ * Designs that follow the layout, rhythm and type of well-known business themes: a classic
+ * corporate site, a software company, a sushi bar, an agency and home care.
  */
 export const KIN_LOOKS: Record<string, Look> = {
   linden: {bg: '#ffffff', surface: '#f4f8f5', text: '#1c1c1c', muted: '#5c5f5d', line: '#e6e8e6', accent: '#3f9a59', onAccent: '#ffffff', display: 'robotoslab', weight: 300, mark: 'robotoslab', body: 'roboto', radius: 0, button: 'square', caps: false},
   prism: {bg: '#ffffff', surface: '#f5f8fc', text: '#1c2340', muted: '#5d6580', line: '#e3e8f1', accent: '#0a6fe0', onAccent: '#ffffff', display: 'manrope', weight: 750, mark: 'manrope', body: 'manrope', radius: 10, button: 'soft', caps: false},
-  aster: {bg: '#ffffff', surface: '#f5f6f7', text: '#2c2f33', muted: '#6c7076', line: '#e1e3e6', accent: '#1469c7', onAccent: '#ffffff', display: 'poppins', weight: 500, mark: 'poppins', body: 'poppins', radius: 0, button: 'pill', caps: false},
   koi: {bg: '#ffffff', surface: '#f7f5f3', text: '#33374c', muted: '#696969', line: '#e3e1e4', accent: '#dc2039', onAccent: '#ffffff', display: 'bellefair', mark: 'kaushan', body: 'sourcesans', radius: 0, button: 'square', caps: false},
-  stacked: {bg: '#ffffff', surface: '#fdf6e9', text: '#1e2027', muted: '#69645b', line: '#e9e0cf', accent: '#ffa800', onAccent: '#1e2027', display: 'rubik', weight: 800, mark: 'rubik', body: 'rubik', radius: 10, button: 'pill', caps: false},
   monolith: {bg: '#ffffff', surface: '#f2f2f2', text: '#121212', muted: '#686b70', line: '#d9d9d9', accent: '#121212', onAccent: '#ffffff', display: 'kanit', weight: 500, mark: 'kanit', body: 'kanit', radius: 0, button: 'pill', caps: false},
   kindred: {bg: '#ffffff', surface: '#f8f9ff', text: '#020f27', muted: '#4b4d55', line: '#e8e9ee', accent: '#0f1681', onAccent: '#ffffff', display: 'prompt', weight: 500, mark: 'prompt', body: 'dmsans', radius: 0, button: 'square', caps: false},
   spectrum: {bg: '#ffffff', surface: '#f3f5fa', text: '#343a40', muted: '#6b737c', line: '#e8ebf0', accent: '#0b63e5', onAccent: '#ffffff', display: 'poppins', weight: 600, mark: 'poppins', body: 'manrope', radius: 6, button: 'soft', caps: false},
 };
 export const KIN_MOTIONS: Record<string, Partial<Motion>> = {
-  linden: {level: 'calm'}, prism: {hover: 'lift'}, aster: {level: 'calm'}, koi: {level: 'calm'}, stacked: {}, monolith: {}, kindred: {level: 'calm'}, spectrum: {hover: 'lift'},
+  linden: {level: 'calm'}, prism: {hover: 'lift'}, koi: {level: 'calm'}, monolith: {}, kindred: {level: 'calm'}, spectrum: {hover: 'lift'},
 };
 
 const SOCIAL: Item[] = [{icon: 'facebook', to: 'https://facebook.com'}, {icon: 'twitter', to: 'https://x.com'}, {icon: 'instagram', to: 'https://instagram.com'}, {icon: 'youtube', to: 'https://youtube.com'}];
@@ -88,28 +86,6 @@ export const KIN: Kin[] = [
     ],
   },
   {
-    id: 'aster', name: 'Aster', blurb: 'A dark photographic opening, one line of capitals, then work shown edge to edge.', suits: 'Consultancies, studios, portfolios, professional services',
-    products: () => [
-      p('Strategy Day', 'Workshops', 1450, 'ast-n1', {tagline: 'One day, up to eight people', rating: 4.9, reviews: 46}),
-      p('Brand Review', 'Reviews', 890, 'ast-w3', {tagline: 'Written, with a call to follow', rating: 4.8, reviews: 61, badge: 'Popular'}),
-      p('Pricing Workshop', 'Workshops', 980, 'ast-n2', {tagline: 'Half a day on what to charge', rating: 4.7, reviews: 33}),
-      p('Website Review', 'Reviews', 560, 'ast-w1', {tagline: 'Forty notes, in order of effect', rating: 4.8, reviews: 88}),
-      p('Launch Plan', 'Reviews', 1200, 'ast-w2', {tagline: 'Eight weeks, on one page', rating: 4.6, reviews: 27}),
-      p('Monthly Advice', 'Retainers', 640, 'ast-n3', {tagline: 'Two calls and a direct line', rating: 4.9, reviews: 52}),
-    ],
-    sections: () => [
-      s('header', 'night', {logo: 'Aster', cta: '', links: links('Home>home', 'Services>shop', 'Workshops>shop:Workshops', 'Reviews>shop:Reviews', 'Contact>mailto:hello@example.com')}),
-      s('hero', 'boardroom', {items: [{kicker: '', title: 'Clear decisions', text: '', cta: 'Read more', to: 'shop', cta2: '', to2: '', image: m('ast-hero')}, {kicker: '', title: 'Steady growth', text: '', cta: 'Our services', to: 'shop', cta2: '', to2: '', image: m('lin-hero3')}]}),
-      s('statement', 'dash', {kicker: 'What we do', title: 'We turn good ideas into working companies', text: 'Aster is a team of nine advisers and designers. We join for a season, help you choose, and leave you with something you can run without us.', cta: '', to: 'home'}),
-      s('tiles', 'folio', {kicker: '', title: '', text: '', items: [['ast-w1', 'Frame and Field', 'Identity, website'], ['ast-w2', 'Morrow Paper', 'Packaging'], ['ast-w6', 'Post Office', 'Stationery'], ['ast-w3', 'Northside Desk', 'Launch campaign']].map(([i, title, tag]) => ({image: m(i), title, tag, text: '', cta: '', to: 'home'}))}),
-      s('perks', 'airy', {kicker: 'Services', title: 'Six ways we can help', intro: '', items: [['target', 'Strategy', 'Pick the two things worth doing this year, and stop the rest.'], ['palette', 'Identity', 'A name, a mark and rules short enough that people follow them.'], ['monitor', 'Websites', 'Written, designed and built by the same three people.'], ['chart', 'Pricing', 'What to charge, how to say it, and when to raise it.'], ['camera', 'Photography', 'Your people and your place, on an ordinary working day.'], ['megaphone', 'Launches', 'A plan for the first eight weeks, and help on the day.']].map(([icon, text, note]) => ({icon, text, note, cta: '', to: 'home'}))}),
-      s('statement', 'band', {kicker: 'How we work', title: 'One season, one team, one clear plan', text: 'We take four companies at a time. That is the whole trick.', cta: 'Ask about a date', to: 'mailto:hello@example.com', image: m('mon-about')}),
-      s('products', 'centre', {kicker: 'Book directly', title: 'Workshops and reviews', text: 'Fixed scope, fixed price. Choose one and pick a date with us afterwards.', cta: 'All services', to: 'shop', limit: 4, filters: false}),
-      s('journal', 'minimal', {kicker: 'Journal', title: 'Recent writing', items: [{image: m('ast-n3'), title: 'The meeting you can cancel today', meta: '3 minute read', tag: 'Practice', text: 'And the ten-minute note that replaces it.', to: 'home'}, {image: m('ast-w5'), title: 'Small budgets make better briefs', meta: '5 minute read', tag: 'Design', text: 'Five projects that were improved by having less.', to: 'home'}, {image: m('ast-w4'), title: 'What we read this winter', meta: '4 minute read', tag: 'Studio', text: 'Nine books, two of them about business.', to: 'home'}]}),
-      s('footer', 'line', {wordmark: 'Aster', legal: '© Aster', note: 'Advice and design for companies of five to fifty people.', social: SOCIAL, links: foot('Services>Workshops>shop:Workshops', 'Services>Reviews>shop:Reviews', 'Services>Retainers>shop:Retainers', 'Studio>About', 'Studio>Journal', 'Contact>Email>mailto:hello@example.com', 'Contact>Call>tel:0355500144')}),
-    ],
-  },
-  {
     id: 'koi', name: 'Koi', blurb: 'A dark, quiet sushi bar with a script name, a printed menu and a puzzle of plates.', suits: 'Sushi, fine dining, bars, any menu-led restaurant',
     products: () => [
       p('Salmon Nigiri', 'Sushi', 14, 'koi-hero', {tagline: 'Two pieces, soy, fresh wasabi', badge: 'Recommended'}),
@@ -136,32 +112,6 @@ export const KIN: Kin[] = [
       s('statement', 'band', {kicker: 'Our story', title: 'It began with one knife and a borrowed bench', text: 'Two brothers, a fish market at five in the morning, and a landlord who liked eel. That was eighteen years ago.', cta: 'Discover our story', to: 'home', image: m('koi-hero3')}),
       s('booking', 'table', {title: 'Reserve a seat', text: 'We confirm by email. For more than six people, please call.', image: m('koi-p7'), services: 'Counter, Table', times: '5:00 pm, 6:30 pm, 8:00 pm, 9:15 pm', guests: true, cta: 'Request a seat'}, {bg: '#1d1c28', fg: '#ffffff'}),
       s('footer', 'dusk', {wordmark: 'Koi', legal: '© Koi', note: 'Tuesday to Sunday, 5 pm until late', phone: PHONE, address: '9 Example Lane, down the stairs', email: '', social: SOCIAL, links: foot('Eat>Menu>shop', 'Eat>Sashimi>shop:Sashimi', 'Eat>Rolls>shop:Rolls', 'Visit>Email us>mailto:hello@example.com', 'Visit>Call>tel:0355500144', 'Follow>Instagram>https://instagram.com')}),
-    ],
-  },
-  {
-    id: 'stacked', name: 'Stacked', blurb: 'A loud burger bar: yellow slider, cut-out food, deals and one-tap ordering.', suits: 'Burgers, pizza, takeaway, food trucks',
-    products: () => [
-      p('The Double', 'Burgers', 17, 'cut-double', {tagline: 'Two patties, cheese, lettuce, tomato', badge: 'Best seller', rating: 4.9, reviews: 812}),
-      p('Bacon Stack', 'Burgers', 18.5, 'cut-burger', {tagline: 'Bacon, red onion, house sauce', rating: 4.8, reviews: 540}),
-      p('Mushroom Melt', 'Burgers', 17.5, 'cut-cheeseburger', {tagline: 'Fried mushrooms, garlic mayo', rating: 4.7, reviews: 305}),
-      p('Hot Chick', 'Chicken', 16.5, 'cut-chicken', {tagline: 'Buttermilk thigh, cheese, chilli', badge: 'Hot', rating: 4.8, reviews: 421}),
-      p('Tenders, box of ten', 'Chicken', 19, 'cut-nuggets', {tagline: 'With lime and two dips', rating: 4.8, reviews: 266}),
-      p('Garden Pizza', 'Pizza', 24, 'cut-pizza', {tagline: 'Spinach, feta, roast peppers', rating: 4.6, reviews: 188}),
-      p('Lunch Wraps', 'Wraps', 14, 'cut-wraps', {tagline: 'Three halves, mixed fillings', rating: 4.5, reviews: 97}),
-      p('Cookie Sundae', 'Sweet', 11, 'cut-sundae', {tagline: 'Vanilla, wafers, chocolate cookies', rating: 4.9, reviews: 233}),
-      p('Mango Smoothie', 'Drinks', 9.5, 'cut-smoothie', {tagline: 'Mango, kiwi, yoghurt', rating: 4.7, reviews: 142}),
-      p('Party Donut', 'Sweet', 6, 'cut-donut', {tagline: 'Strawberry glaze, sprinkles', rating: 4.8, reviews: 311}),
-      p('Lime Soda', 'Drinks', 5.5, 'cut-soda-lime', {tagline: 'Cold, sharp, not too sweet', rating: 4.6, reviews: 84}),
-    ],
-    sections: () => [
-      s('header', 'diner', {logo: 'Stacked', phone: PHONE, hot: 'New', social: [], links: links('Home>home', 'Menu>shop', 'Deals>home', 'Our story>home', 'Find us>home', 'Contact>mailto:hello@example.com'), left: links('Burgers>shop:Burgers', 'Chicken>shop:Chicken', 'Pizza>shop:Pizza', 'Wraps>shop:Wraps', 'Drinks>shop:Drinks', 'Sweet>shop:Sweet')}),
-      s('hero', 'combo', {items: [{kicker: 'Hungry? Good.', title: 'Big bun energy', text: 'Burger, hot chips and a cold drink from $22.', cta: 'Get the combo', to: 'shop:Burgers', cta2: '', to2: '', image: m('cut-combo')}, {kicker: 'Fresh from the fryer', title: 'Hot chick summer', text: 'Buttermilk thigh with chilli that means it.', cta: 'Order chicken', to: 'shop:Chicken', cta2: '', to2: '', image: m('cut-chicken')}, {kicker: 'Fridays only', title: 'Two pizzas, one price', text: 'Any two large pizzas for $39.', cta: 'Pick your pizzas', to: 'shop:Pizza', cta2: '', to2: '', image: m('cut-pizza')}]}),
-      s('tiles', 'rounds', {kicker: '', title: '', text: '', items: [['cut-double', 'Burgers'], ['cut-nuggets', 'Chicken'], ['cut-pizza', 'Pizza'], ['cut-wraps', 'Wraps'], ['cut-smoothie', 'Drinks'], ['cut-donut', 'Sweet']].map(([i, title]) => ({image: m(i), title, text: '', tag: '', cta: '', to: `shop:${title}`}))}),
-      s('tiles', 'promos', {title: '', items: [['cut-burger', 'Save $6', 'Stack combo', 'Bacon Stack, chips and a soda', 'Burgers'], ['cut-nuggets', 'To share', 'Tender box', 'Ten pieces and two dips', 'Chicken'], ['cut-pizza', 'Friday deal', 'Pizza pair', 'Any two large, one price', 'Pizza']].map(([i, tag, title, text, c]) => ({image: m(i), tag, title, text, cta: 'Order', to: `shop:${c}`}))}),
-      s('products', 'combo', {kicker: 'The menu', title: 'Pick your stack', text: 'Cooked when you order. Ready in twelve minutes.', cta: 'Full menu', to: 'shop', limit: 8, filters: true}),
-      s('statement', 'promo', {title: 'Feeding a crowd?', text: 'Trays for ten to a hundred, dropped at your door still hot. Give us a day’s notice.', cta: 'Plan a party', to: 'mailto:hello@example.com'}),
-      s('perks', 'rounds', {kicker: '', title: 'Why it tastes like that', intro: '', items: [{icon: 'flame', text: 'Smashed to order', note: 'Thin patties, hot plate, crisp edges.', cta: '', to: 'home'}, {icon: 'clock', text: 'Twelve minutes', note: 'From your tap to our window.', cta: '', to: 'home'}, {icon: 'cutlery', text: 'Buns baked at six', note: 'By the bakery two doors down.', cta: '', to: 'home'}]}),
-      s('footer', 'bistro', {wordmark: 'Stacked', legal: '© Stacked', note: 'Open every day from eleven until late. Later on Fridays.', phone: PHONE, address: '88 Example Road, corner window', social: SOCIAL, links: foot('Menu>Burgers>shop:Burgers', 'Menu>Chicken>shop:Chicken', 'Menu>Pizza>shop:Pizza', 'Menu>Sweet>shop:Sweet', 'Help>Allergies', 'Help>Pickup', 'Help>Jobs>mailto:hello@example.com')}),
     ],
   },
   {

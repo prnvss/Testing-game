@@ -20,7 +20,9 @@ export class Motion {
   private arrive: IntersectionObserver;
   private sizes: ResizeObserver;
   private seen = new Set<string>();
-  private pins: HTMLElement[] = [];
+  private was = 0;
+  private pins: {el: HTMLElement; soft: boolean; p: number}[] = [];
+  private see: IntersectionObserver;
   private drifts: {el: HTMLElement; base: HTMLElement; y: string}[] = [];
   private rings: {el: HTMLElement; turn: number; drag: number}[] = [];
   private frame = 0;
@@ -42,6 +44,7 @@ export class Motion {
     this.block = block;
     this.target = block ? window : scroller;
     this.arrive = new IntersectionObserver(this.onArrive, {root: block ? null : scroller, rootMargin: '0px 0px -7% 0px', threshold: 0.01});
+    this.see = new IntersectionObserver(this.onSee, {root: block ? null : scroller, rootMargin: '0px 0px -14% 0px', threshold: 0.01});
     this.sizes = new ResizeObserver(this.queue);
     this.sizes.observe(scroller);
     this.sizes.observe(page);
@@ -50,11 +53,14 @@ export class Motion {
     this.quiet.addEventListener('change', this.onQuiet);
     page.addEventListener('pointerdown', this.onDown);
     page.addEventListener('pointermove', this.onTilt, {passive: true});
+    page.addEventListener('pointerover', this.onGlide);
+    page.addEventListener('pointerleave', this.onGlide, true);
     scroller.addEventListener('pointermove', this.onCursor, {passive: true});
     scroller.addEventListener('pointerleave', this.offCursor);
   }
   destroy() {
     this.arrive.disconnect();
+    this.see.disconnect();
     this.sizes.disconnect();
     this.target.removeEventListener('scroll', this.queue);
     window.removeEventListener('resize', this.queue);
@@ -125,7 +131,10 @@ export class Motion {
   refresh() {
     this.fit();
     document.fonts.ready.then(this.fit);
-    this.pins = [...this.page.querySelectorAll<HTMLElement>('.pin')];
+    this.sizeType();
+    document.fonts.ready.then(() => {this.sizeType(); this.aim();});
+    const before = new Map(this.pins.map(x => [x.el, x.p]));
+    this.pins = [...this.page.querySelectorAll<HTMLElement>('.pin')].map(el => ({el, soft: 'soft' in el.dataset, p: before.get(el) ?? -1}));
     this.rings = [...this.page.querySelectorAll<HTMLElement>('[data-ring]')].map(el => this.rings.find(r => r.el === el) ?? {el, turn: Number(el.dataset.turn) || 0, drag: 0});
     const old = new Map(this.drifts.map(d => [d.el, d]));
     this.drifts = [];
@@ -134,12 +143,17 @@ export class Motion {
         el.style.setProperty('--f', el.dataset.par!);
         this.drifts.push(old.get(el) ?? {el, base: el.closest<HTMLElement>('.s') ?? el, y: ''});
       });
+      this.page.querySelectorAll<HTMLElement>('[data-near]').forEach(el => this.drifts.push(old.get(el) ?? {el, base: el, y: ''}));
       this.page.querySelectorAll<HTMLElement>(DRIFT).forEach(el => {
         el.classList.add('px');
         this.drifts.push(old.get(el) ?? {el, base: el.parentElement!, y: ''});
       });
     } else this.page.querySelectorAll('.px').forEach(el => el.classList.remove('px'));
 
+    this.page.querySelectorAll<HTMLElement>('[data-see]:not(.seen)').forEach(el => {
+      if (this.on && !this.seen.has(`see:${el.closest<HTMLElement>('.s')?.dataset.sid}`)) this.see.observe(el);
+      else el.classList.add('seen');
+    });
     this.page.querySelectorAll<HTMLElement>('.s').forEach(n => {
       if (n.dataset.m) return;
       n.dataset.m = '1';
@@ -184,6 +198,90 @@ export class Motion {
     });
     h.classList.add('sp');
   }
+
+  private onSee = (entries: IntersectionObserverEntry[]) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      this.see.unobserve(e.target);
+      e.target.classList.add('seen');
+      const sid = e.target.closest<HTMLElement>('.s')?.dataset.sid;
+      if (!e.target.parentElement!.querySelector('[data-see]:not(.seen)')) this.seen.add(`see:${sid}`);
+    }
+  };
+  /** Sets `data-fit` type as wide as its box, and no taller than `data-tall` of the screen. */
+  private sizeType = () => {
+    const tall = this.block ? window.innerHeight : this.scroller.clientHeight;
+    const jobs = [...this.page.querySelectorAll<HTMLElement>('[data-fit]')].map(el => {
+      const text = el.firstElementChild as HTMLElement | null, size = parseFloat(getComputedStyle(el).fontSize);
+      return {el, size, wide: text?.offsetWidth ?? 0, room: el.clientWidth * Number(el.dataset.fit), cap: Number(el.dataset.tall ?? 9) * tall};
+    });
+    for (const j of jobs) if (j.wide && j.room) j.el.style.fontSize = `${Math.min((j.size * j.room) / j.wide, j.cap).toFixed(1)}px`;
+  };
+  /** Finds the widest stroke near the middle of a word, which is where the camera flies through it. */
+  private aim = () => {
+    this.page.querySelectorAll<SVGSVGElement>('[data-through]').forEach(svg => {
+      const text = svg.querySelector('text')!, word = text.textContent ?? '', W = svg.clientWidth, H = svg.clientHeight;
+      if (!word || !W) return;
+      const css = getComputedStyle(text), draw = document.createElement('canvas').getContext('2d', {willReadFrequently: true})!;
+      const font = (px: number) => `${css.fontStyle} ${css.fontWeight} ${px}px ${css.fontFamily}`;
+      draw.font = font(100);
+      const size = Math.min((100 * W * 0.94) / draw.measureText(word).width, H * 0.8);
+      const k = 480 / W, w = 480, h = Math.max(1, Math.round(H * k));
+      draw.canvas.width = w;
+      draw.canvas.height = h;
+      draw.font = font(size * k);
+      draw.textAlign = 'center';
+      const box = draw.measureText(word), base = h / 2 + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
+      draw.fillText(word, w / 2, base);
+      const ink = draw.getImageData(0, 0, w, h).data, far = new Int16Array(w * h);
+      let best = -1, bx = w / 2, by = h / 2;
+      // Distance to the nearest edge, in two passes.
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {const i = y * w + x; far[i] = ink[i * 4 + 3] > 128 ? Math.min(far[i - 1], far[i - w], far[i - w - 1], far[i - w + 1]) + 1 : 0;}
+      for (let y = h - 2; y > 0; y--) for (let x = w - 2; x > 0; x--) {
+        const i = y * w + x;
+        if (!far[i]) continue;
+        far[i] = Math.min(far[i], far[i + 1] + 1, far[i + w] + 1, far[i + w + 1] + 1, far[i + w - 1] + 1);
+        const score = far[i] - Math.abs(x - w / 2) * 0.03;
+        if (score > best) [best, bx, by] = [score, x, y];
+      }
+      const clear = Math.max(1, far[Math.round(by) * w + Math.round(bx)]) / k;
+      text.setAttribute('x', String(W / 2));
+      text.setAttribute('y', String(base / k));
+      text.style.fontSize = `${size}px`;
+      svg.style.setProperty('--ox', `${bx / k}px`);
+      svg.style.setProperty('--oy', `${by / k}px`);
+      svg.style.setProperty('--far', ((Math.hypot(W, H) / clear) * 0.75).toFixed(1));
+    });
+  };
+  private onGlide = (ev: PointerEvent) => {
+    const t = ev.target as HTMLElement, row = this.page.querySelector<HTMLElement>('[data-glide]');
+    if (!row) return;
+    const to = ev.type === 'pointerover' && row.contains(t) ? t.closest<HTMLElement>('.nav') : null;
+    row.classList.toggle('lit', !!to);
+    if (!to) return;
+    row.style.setProperty('--gx', `${to.offsetLeft}px`);
+    row.style.setProperty('--gw', `${to.offsetWidth}px`);
+  };
+  /** Sends a copy of the product's picture to the bag. Resolves when it lands. */
+  async fly(from: HTMLElement | null, bag: HTMLElement | null) {
+    const a = from?.getBoundingClientRect(), b = bag?.getBoundingClientRect();
+    if (!this.on || this.set.edit || !a?.width || !b?.width) return;
+    const host = this.scroller.getBoundingClientRect(), size = Math.min(220, a.width, a.height || a.width);
+    const pic = from!.cloneNode() as HTMLElement;
+    pic.removeAttribute('class');
+    pic.className = 'flying';
+    pic.style.cssText = `width:${size}px;height:${size}px;left:${a.left + a.width / 2 - size / 2 - host.left}px;top:${a.top + a.height / 2 - size / 2 - host.top}px`;
+    this.root.append(pic);
+    const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2;
+    await pic.animate([
+      {transform: 'none', borderRadius: '12%', offset: 0},
+      {transform: `translate(${dx * 0.3}px,${dy * 0.3 - 70}px) scale(.72) rotate(-9deg)`, borderRadius: '30%', offset: 0.4, easing: 'cubic-bezier(.5,0,.9,.5)'},
+      {transform: `translate(${dx}px,${dy}px) scale(.08) rotate(14deg)`, borderRadius: '50%', offset: 1},
+    ], {duration: 620, easing: 'cubic-bezier(.2,.8,.4,1)'}).finished.catch(() => {});
+    pic.remove();
+    bag!.animate([{transform: 'none'}, {transform: 'translateY(4px) scale(1.25,.8)'}, {transform: 'translateY(-7px) scale(.9,1.2)'}, {transform: 'none'}], {duration: 420, easing: 'ease-out'});
+  }
+  get moves() {return this.on && !this.set.edit;}
 
   private onArrive = (entries: IntersectionObserverEntry[]) => {
     let n = 0;
@@ -231,17 +329,25 @@ export class Motion {
     if (vh && vh !== this.vh) {
       this.vh = vh;
       this.page.style.setProperty('--vh', `${vh}px`);
+      this.sizeType();
+      this.aim();
     }
-    const p = this.pins.map(el => {
-      if (!this.scenes) return Number(el.dataset.still);
-      const r = el.getBoundingClientRect(), room = r.height - vh;
-      return room > 0 ? Math.max(0, Math.min(1, (top - r.top) / room)) : Number(el.dataset.still);
+    let gliding = false;
+    const p = this.pins.map(x => {
+      if (!this.scenes) return Number(x.el.dataset.still);
+      const r = x.el.getBoundingClientRect(), room = r.height - vh;
+      const want = room > 0 ? Math.max(0, Math.min(1, (top - r.top) / room)) : Number(x.el.dataset.still);
+      // A scene off screen, or one just drawn, starts where it should be.
+      if (!x.soft || x.p < 0 || r.bottom < top || r.top > top + vh || Math.abs(want - x.p) < 0.0004) return want;
+      gliding = true;
+      return x.p + (want - x.p) * 0.16;
     });
     const y = this.drifts.map(d => {
       const r = d.base.getBoundingClientRect();
       return Math.max(-1.2, Math.min(1.2, (r.top - top + r.height / 2 - vh / 2) / vh)).toFixed(3);
     });
-    this.pins.forEach((el, i) => el.style.setProperty('--p', p[i].toFixed(4)));
+    this.pins.forEach((x, i) => {if (x.p !== p[i]) x.el.style.setProperty('--p', (x.p = p[i]).toFixed(4));});
+    if (gliding) this.queue();
     this.drifts.forEach((d, i) => {if (d.y !== y[i]) d.el.style.setProperty('--y', d.y = y[i]);});
     for (const r of this.rings) {
       const b = r.el.getBoundingClientRect();
@@ -251,6 +357,8 @@ export class Motion {
     const at = this.block ? window.scrollY : this.scroller.scrollTop;
     this.page.style.setProperty('--s', Math.min(1, at / 280).toFixed(3));
     this.scroller.classList.toggle('scrolled', at > 40);
+    /* The capsule steps aside on the way down and comes back on the way up. */
+    if (Math.abs(at - this.was) > 6) {this.scroller.classList.toggle('away', at > this.was && at > 300); this.was = at;}
     const head = this.page.querySelector<HTMLElement>('.header');
     if (!head) return;
     this.page.style.setProperty('--hh', `${head.offsetHeight}px`);

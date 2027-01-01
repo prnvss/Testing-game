@@ -14,10 +14,11 @@ export interface Field {
 }
 /** `old` styles still draw for designs that use them, but are no longer offered. */
 export interface Style {id: string; label: string; family: Family; old?: boolean}
-export interface SectionDef {type: string; label: string; hint: string; styles: Style[]; fields: Field[]; defaults: Props}
+export interface SectionDef {type: string; label: string; hint: string; styles: Style[]; fields: Field[]; defaults: Props; /** Sample content for one style, where the shared defaults would not show it off. */ presets?: Record<string, Props>}
 
-export type Family = 'Dune' | 'Parade' | 'Courtside' | 'Ribbon' | 'Halo' | 'Iris' | 'Cirrus' | 'Avenue' | 'Playhouse' | 'Supper' | 'Haven' | 'Marlow' | 'Linden' | 'Prism' | 'Aster' | 'Koi' | 'Stacked' | 'Monolith' | 'Kindred' | 'Spectrum';
+export type Family = 'Dune' | 'Parade' | 'Courtside' | 'Ribbon' | 'Halo' | 'Iris' | 'Cirrus' | 'Avenue' | 'Playhouse' | 'Supper' | 'Haven' | 'Marlow' | 'Linden' | 'Prism' | 'Aster' | 'Koi' | 'Stacked' | 'Monolith' | 'Kindred' | 'Spectrum' | 'Showreel';
 export const FAMILIES: Record<Family, string> = {
+  Showreel: 'Film-style motion: doors, colour floods, layers that come apart, words you fly through',
   Dune: 'Soft skincare minimalism',
   Parade: 'Playful beauty department store',
   Courtside: 'Loud streetwear grid',
@@ -199,11 +200,11 @@ export const styleOf = (type: string, variant: string) => {
 /** What `auto` means for a block: each family has its own way of arriving. */
 export const ENTRANCE: Record<Family, string> = {
   Dune: 'fade', Parade: 'rise', Courtside: 'mask', Ribbon: 'rise', Halo: 'blur', Iris: 'mask', Cirrus: 'blur', Avenue: 'slide', Playhouse: 'fade', Supper: 'fade', Haven: 'fade', Marlow: 'fade',
-  Linden: 'rise', Prism: 'rise', Aster: 'fade', Koi: 'fade', Stacked: 'zoom', Monolith: 'mask', Kindred: 'rise', Spectrum: 'rise',
+  Linden: 'rise', Prism: 'rise', Aster: 'fade', Koi: 'fade', Stacked: 'zoom', Monolith: 'mask', Kindred: 'rise', Spectrum: 'rise', Showreel: 'mask',
 };
 export const ENTRANCES: [string, string][] = [['', 'Match the style'], ['none', 'None'], ['rise', 'Rise up'], ['fade', 'Fade in'], ['mask', 'Uncover'], ['slide', 'Slide in'], ['zoom', 'Zoom in'], ['blur', 'Come into focus'], ['pop', 'Pop'], ['tilt', 'Tip upright'], ['letters', 'Letters rise']];
 /** Blocks that play as you scroll through them. */
-export const SCENES = new Set(['hero-dive', 'hero-drift', 'hero-plate', 'statement-words', 'statement-sideways', 'statement-peel', 'statement-steps', 'media-grow', 'media-device']);
+export const SCENES = new Set(['hero-dive', 'hero-drift', 'hero-plate', 'statement-words', 'statement-sideways', 'statement-peel', 'statement-steps', 'media-grow', 'media-device', 'hero-flood', 'hero-door', 'hero-wheel', 'hero-apart', 'hero-through', 'hero-wall', 'tiles-slide', 'statement-curtain', 'media-chapters']);
 
 /* ---- Linden, Prism, Aster, Koi, Stacked, Monolith and Kindred ------------ */
 const ICONS: [string, string][] = [['chat', 'Chat'], ['truck', 'Delivery'], ['gift', 'Gift'], ['star', 'Star'], ['return', 'Returns'], ['lock', 'Secure'], ['clock', 'Clock'], ['shield', 'Shield'], ['medal', 'Medal'], ['dollar', 'Price'], ['smile', 'Smile'], ['care', 'Caring hand'], ['stethoscope', 'Stethoscope'], ['wheelchair', 'Wheelchair'], ['pulse', 'Heartbeat'], ['house', 'House'], ['ambulance', 'Ambulance'], ['bed', 'Bed'], ['person', 'Person'], ['clipboard', 'Clipboard'], ['history', 'History'], ['rocket', 'Rocket'], ['layers', 'Layers'], ['palette', 'Palette'], ['chart', 'Chart'], ['zap', 'Lightning'], ['globe', 'Globe'], ['users', 'People'], ['monitor', 'Screen'], ['mobile', 'Phone'], ['settings', 'Settings'], ['idea', 'Idea'], ['pen', 'Pen'], ['briefcase', 'Briefcase'], ['camera', 'Camera'], ['code', 'Code'], ['megaphone', 'Megaphone'], ['target', 'Target'], ['flame', 'Flame'], ['cutlery', 'Cutlery'], ['calendar', 'Calendar'], ['phone', 'Telephone'], ['mail', 'Email'], ['pin', 'Map pin']];
@@ -308,3 +309,52 @@ extend('journal', [['latest', 'Heading and link on one line', 'Linden'], ['topic
 extend('footer', [['charcoal', 'Charcoal, contact buttons and links', 'Linden'], ['card', 'White with a picture card', 'Spectrum']], {
   show: {email: 'charcoal', phone: 'charcoal', social: '*'}, fields: [img('image', 'Card picture', ['card']), t('cta', 'Card link', ['card']), link('to', 'Card link goes to', ['card'])], defaults: {image: 'media:spe-orbs', cta: 'Start today', to: 'shop'},
 });
+
+/* ---- Showreel ------------------------------------------------------------- */
+function film(type: string, styles: [string, string][], more: Parameters<typeof extend>[2] & {presets?: Record<string, Props>} = {}) {
+  extend(type, styles.map(([id, label]) => [id, label, 'Showreel']), more);
+  const d = SECTIONS.find(x => x.type === type)!;
+  d.presets = {...d.presets, ...more.presets};
+}
+const shot = (image: string, title: string, text = '', color = '', ink = '', cta = ''): Item => ({image: `media:${image}`, title, text, color, ink, cta, to: 'shop'});
+const FLOOD = [shot('cut-whale', 'Whale', 'Stained ash, 18 cm', '#7cc7ff', '#173a86', 'Shop'), shot('cut-fish', 'Fish', 'Two layers of colour', '#ffc533', '#d8402c', 'Shop'), shot('cut-crocodile', 'Croc', 'Grins at everyone', '#ff9fc4', '#8f1d4f', 'Shop')];
+const LAYERS: Item[] = [{title: 'Milk bun', text: 'Toasted in butter', at: '33'}, {title: 'Salad', text: 'Cut this morning', at: '52'}, {title: 'Red onion', text: 'Thick, and raw', at: '64'}, {title: 'Patty', text: 'Smashed to order', at: '85'}, {title: 'Heel', text: 'Soaks up the rest', at: '100'}];
+film('header', [['capsule', 'Floating capsule with a sliding highlight']], {show: {cta: '*', ctaTo: '*'}});
+film('hero', [['door', 'Walk through a doorway'], ['flood', 'Colour floods, one cut-out at a time'], ['wheel', 'Plates on a giant wheel'], ['apart', 'Product that comes apart in layers'], ['through', 'Fly through your name'], ['wall', 'Tilted wall of photos that lands flat'], ['reel', 'Title sequence, then a swinging product']], {
+  show: {kicker: 'door wheel through wall reel', text: 'door apart through wall reel', cta: 'door wheel apart through wall reel', to: 'door wheel apart through wall reel', cta2: 'door apart through wall reel', to2: 'door apart through wall reel', image: 'door through', object: 'apart reel'},
+  hide: {title: 'flood wheel'},
+  fields: [
+    {key: 'shape', label: 'Shape of the opening', kind: 'choice', only: ['door'], choices: [['arch', 'Arched door'], ['round', 'Circle'], ['pill', 'Tall window'], ['square', 'Plain door'], ['cross', 'Big X']]},
+    t('inside', 'Headline once inside', ['door', 'through', 'wall']),
+    list('frames', 'Scenes', 'Scene', [t('title', 'Word'), long('text', 'Text'), img('image', 'Picture'), {key: 'color', label: 'Background', kind: 'color'}, {key: 'ink', label: 'Word colour', kind: 'color'}, t('cta', 'Button'), link('to', 'Goes to')], ['flood', 'wheel', 'wall', 'reel'], 12),
+    list('layers', 'Layers, top to bottom', 'Layer', [t('title', 'Name'), t('text', 'Detail'), t('at', 'Ends this far down the picture (1 to 100)')], ['apart'], 7),
+    t('stamp', 'Price sticker', ['apart']), {key: 'plate', label: 'Draw a white plate under each picture', kind: 'toggle', only: ['wheel']},
+  ],
+  defaults: {shape: 'arch', inside: 'Come on in.', stamp: '', plate: true, layers: LAYERS, frames: FLOOD},
+  presets: {
+    door: {kicker: '', title: 'Come on in', text: 'Scroll to walk through the door.', image: 'media:sup-room', inside: 'There is a table free', cta: 'Book a table', cta2: ''},
+    
+    wheel: {kicker: 'On the menu', cta: 'See the menu', frames: [shot('cut-steak', 'Rib of beef', 'For two, 110'), shot('cut-gemelli', 'Gemelli', 'Tomato and basil, 27'), shot('cut-clams', 'Clams', 'Peas and shallot, 24'), shot('cut-tiramisu', 'Tiramisu', 'From the dish, 16')]},
+    apart: {title: 'Stacked', text: 'Everything in it, and why.', object: 'media:cut-burger', stamp: '$18', cta: 'Order now', cta2: ''},
+    through: {kicker: '', title: 'Aster', text: 'Scroll to fly through.', image: 'media:ast-hero', inside: 'This is the room', cta: 'Meet the team', cta2: ''},
+    wall: {kicker: 'Selected work', title: 'Rooms you can live in', text: '', cta: 'See the work', cta2: '', inside: 'Twelve years of rooms', frames: ['sunroom', 'lounge-art', 'iris-chair', 'room-white', 'chairs-teal', 'iris-ceramic', 'studio-plans', 'mug-plinth'].map(x => shot(x, ''))},
+    reel: {kicker: 'New', title: 'Made to be carried', text: 'Cut and stitched in small runs.', object: 'media:cut-bag-tan', cta: 'Shop the bags', cta2: '', frames: [shot('bag-tan', 'Cut'), shot('cut-bag-clay', '', '', '#f7c9a9'), shot('', 'Stitched', '', '#3a160b', '#ffb48a'), shot('bag-terracotta', 'Carried')]},
+  },
+});
+film('products', [['stage', 'Big picker, one product at a time'], ['pop', 'Colour cards with a button that opens']], {
+  show: {text: 'pop', cta: 'pop', to: 'pop', filters: 'pop'}, presets: {stage: {title: 'Pick one', limit: 5}},
+});
+film('tiles', [['deck', 'Cards that stack as you scroll'], ['slats', 'Slats that open'], ['slide', 'Wall of work that slides sideways']], {show: {text: '*'}});
+grow('tiles', 'items', {key: 'color', label: 'Card colour (stacking cards)', kind: 'color'}, {key: 'ink', label: 'Card text colour (stacking cards)', kind: 'color'});
+film('media', [['chapters', 'Pinned chapters, photo beside words']]);
+film('logos', [['bands', 'Two crossing bands of words']]);
+film('statement', [['curtain', 'Headline that opens like a curtain'], ['ink', 'Paragraph that fills with colour']], {
+  show: {text: '*', cta: '*', to: '*', image: '*', image2: 'ink'},
+  presets: {curtain: {title: 'Open late', text: 'Every night but Monday.', image: 'media:dining-room', cta: ''}, ink: {title: 'We make a few things, by hand, and we keep making them until they are right.', text: '', image: 'media:cut-fish', image2: 'media:cut-whale'}},
+});
+film('perks', [['path', 'Steps along a drawn line']], {show: {title: '*', intro: '*'}, presets: {path: {title: 'How it works', items: [{text: 'Tell us what you need', note: 'A short call is enough to start.', icon: 'chat'}, {text: 'We plan it together', note: 'You see every step before it happens.', icon: 'clipboard'}, {text: 'It arrives', note: 'On the day we said it would.', icon: 'truck'}]}}});
+film('stats', [['wave', 'Counter over a moving sea of dots']]);
+film('quotes', [['lean', 'Leaning cards to flick through']]);
+film('newsletter', [['morph', 'Envelope that opens into the form']]);
+film('booking', [['ticket', 'Form on a torn ticket']]);
+film('footer', [['big', 'Name as wide as the page, letters rising']]);

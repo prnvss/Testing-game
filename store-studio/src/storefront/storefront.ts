@@ -3,11 +3,12 @@ import scenes from './scenes.css?inline';
 import house from './house.css?inline';
 import kin from './kin.css?inline';
 import near from './near.css?inline';
+import show from './show.css?inline';
 import {categoriesOf, money, MOTION, type Design, type Product, type Variation} from '../model';
 import {cardOf, esc, go, icon, lookVars, pic, pickProducts, price, productCard, sectionHtml, stars, type Ctx, type UiState} from './render';
 import {Motion} from './motion';
 
-const css = base + scenes + house + kin + near;
+const css = base + scenes + house + kin + near + show;
 /** Heroes that change slide by themselves until somebody touches them. */
 const SLIDERS = new Set(['slides', 'boardroom', 'lacquer', 'combo']);
 
@@ -328,7 +329,15 @@ export class Storefront {
   private variationOf(p: Product, label: string): Variation | undefined {
     return p.variations?.find(v => v.label === label);
   }
-  private open(p: Panel) {
+  /** Panels grow out of the button that opened them. */
+  private open(p: Panel, from?: HTMLElement | null) {
+    const host = this.scroller.getBoundingClientRect(), b = from?.getBoundingClientRect();
+    this.overlay.classList.toggle('morph', !!b?.width && this.motion.moves);
+    if (b) {
+      const x = b.left + b.width / 2 - host.left, wide = Math.min(440, host.width);
+      this.overlay.style.setProperty('--ox', `${p === 'menu' ? x : x - host.width + wide}px`);
+      this.overlay.style.setProperty('--oy', `${b.top + b.height / 2 - host.top}px`);
+    }
     this.panel = p;
     this.renderPanel(true);
   }
@@ -348,7 +357,7 @@ export class Storefront {
     this.render();
     this.scroller.scrollTop = 0;
   }
-  private add(id: string) {
+  private add(id: string, el?: HTMLElement) {
     const p = this.product(id);
     if (!p || p.soldOut) return;
     const opts = this.optionsOf(p);
@@ -365,9 +374,16 @@ export class Storefront {
     else this.bag.push({id, option: chosen, variation: v?.id, qty: 1, price: v?.price ?? p.price});
     this.save();
     this.panel = '';
-    this.render();
-    this.open('bag');
+    // The button may be redrawn with its block, so look at the picture first.
+    const pic = el?.closest('.pc,.stage,.pdp,.dish')?.querySelector<HTMLElement>('.thing img,.shot img,.photo img,.peek img,img') ?? null;
+    const fly = pic && this.motion.moves ? this.motion.fly(pic, this.bagButton()) : Promise.resolve();
+    void fly.then(() => {
+      if (!this.root.firstChild) return;
+      this.render();
+      this.open('bag', this.bagButton());
+    });
   }
+  private bagButton = () => [...this.page.querySelectorAll<HTMLElement>('.header [data-act=bag]')].find(n => n.offsetWidth) ?? null;
   private async checkout(btn: HTMLButtonElement) {
     const lines = this.bag.map(line => ({line, product: this.product(line.id)!}));
     if (!this.opts.onCheckout || !lines.some(l => l.product.wooId)) return this.go('checkout');
@@ -405,8 +421,8 @@ export class Storefront {
     };
     switch (act) {
       case 'go': return this.go(data.to ?? 'home');
-      case 'add': return this.add(data.id ?? '');
-      case 'size': this.option[data.id ?? ''] = data.option ?? ''; return this.add(data.id ?? '');
+      case 'add': return this.add(data.id ?? '', el);
+      case 'size': this.option[data.id ?? ''] = data.option ?? ''; return this.add(data.id ?? '', el);
       case 'spot': ui.spot = ui.spot === Number(data.n) ? -1 : Number(data.n); return this.render();
       case 'spin': return this.motion.spin(el, Number(data.dir));
       case 'wish': {
@@ -416,7 +432,7 @@ export class Storefront {
         this.toast(this.wish.has(id) ? 'Saved for later' : 'Removed from saved');
         return this.render();
       }
-      case 'bag': case 'search': case 'menu': case 'wishlist': return this.open(act);
+      case 'bag': case 'search': case 'menu': case 'wishlist': return this.open(act, el);
       case 'close': this.panel = ''; return this.renderPanel();
       case 'option': this.option[data.id ?? ''] = data.option ?? ''; return this.render();
       case 'qty': {
@@ -430,7 +446,7 @@ export class Storefront {
       case 'tab': ui.tab = data.tab ?? ''; return this.render();
       case 'cols': ui.cols = Number(data.n); return this.render();
       case 'slide': ui.slide = ((ui.slide ?? 0) + Number(data.dir) + count()) % count(); ui.paused = true; return this.render();
-      case 'dot': ui.slide = Number(data.n); ui.paused = true; return this.render();
+      case 'dot': ui.was = ui.slide ?? 0; ui.slide = Number(data.n); ui.paused = true; return this.render();
       case 'hold': ui.paused = !ui.paused; return this.render();
       case 'rail': {
         const rail = el.parentElement!.querySelector('.rail')!;

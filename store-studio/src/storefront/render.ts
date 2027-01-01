@@ -5,10 +5,11 @@ import {ed, esc, flag, go, icon, items, pic, pickProducts, price, railNav, safeC
 import * as kin from './kin';
 import * as near from './near';
 import * as more from './scenes';
+import * as show from './show';
 
 export * from './html';
 
-export type Card = 'words' | 'editorial' | 'ruled' | 'gallery' | 'sizes' | 'toybox' | 'atelier' | 'centre' | 'raised' | 'combo';
+export type Card = 'words' | 'editorial' | 'ruled' | 'gallery' | 'sizes' | 'toybox' | 'atelier' | 'centre' | 'raised' | 'combo' | 'pop';
 export function productCard(p: Product, kind: Card, c: Ctx) {
   const d = c.design;
   const wished = c.wish.has(p.id);
@@ -20,6 +21,7 @@ export function productCard(p: Product, kind: Card, c: Ctx) {
   if (kind === 'sizes') return more.sizeCard(p, c, {badge, heart, open, attrs});
   if (kind === 'toybox') return more.toyCard(p, c, {badge, heart, open, add, attrs});
   if (kind === 'atelier') return more.atelierCard(p, c, {badge, heart, open, add, attrs});
+  if (kind === 'pop') return show.popCard(p, c, {badge, heart, open, add, attrs});
   if (kind === 'centre' || kind === 'raised' || kind === 'combo') return kin.card(kind, p, c, {badge, heart, open, add, attrs});
   if (kind === 'words') {
     const word = p.word || p.name.split(' ').pop() || '';
@@ -37,7 +39,7 @@ export function productCard(p: Product, kind: Card, c: Ctx) {
 /** The card a shop page uses follows the first product section, so pages match the home page. */
 export const cardOf = (d: Design): Card => {
   const v = d.sections.find(s => s.type === 'products' && !s.hidden)?.variant;
-  return v === 'editorial' || v === 'ruled' || v === 'gallery' || v === 'words' || v === 'sizes' || v === 'toybox' || v === 'atelier' || v === 'centre' || v === 'raised' || v === 'combo' ? v : v === 'showcase' ? 'raised' : v === 'menu' || v === 'dotted' ? 'atelier' : v === 'ring' ? 'gallery' : v === 'lookbook' ? 'ruled' : 'editorial';
+  return v === 'editorial' || v === 'ruled' || v === 'gallery' || v === 'words' || v === 'sizes' || v === 'toybox' || v === 'atelier' || v === 'centre' || v === 'raised' || v === 'combo' || v === 'pop' ? v : v === 'stage' ? 'pop' : v === 'showcase' ? 'raised' : v === 'menu' || v === 'dotted' ? 'atelier' : v === 'ring' ? 'gallery' : v === 'lookbook' ? 'ruled' : 'editorial';
 };
 
 const RIBBONS: Record<string, string[]> = {
@@ -93,7 +95,7 @@ function header(s: Section, v: string, c: Ctx) {
   if (v === 'department') return `<div class="top"><span class="burger">${burger}</span><nav class="left">${items(s, 'left').map(l => go(l.to, 'nav', esc(l.label))).join('')}</nav>${logo}${icons}</div>${searchBox}<nav class="links">${links}</nav>`;
   if (v === 'street') return `<div class="bar"><span class="burger">${burger}</span>${logo}<nav class="links">${links}</nav>${searchBox}${icons}</div>`;
   if (v === 'saas') return `<div class="bar"><span class="burger">${burger}</span>${logo}<nav class="links">${links}</nav><span class="right">${icons}${go(str(s, 'ctaTo'), 'btn small', esc(str(s, 'cta')))}</span></div>`;
-  const extra = more.header(s, v, c, {logo, links, icons, burger, searchBox, act, count}) || kin.header(s, v, {logo, links, icons, burger, act, count}) || near.header(s, v, {logo, links, icons, burger});
+  const extra = more.header(s, v, c, {logo, links, icons, burger, searchBox, act, count}) || kin.header(s, v, {logo, links, icons, burger, act, count}) || near.header(s, v, {logo, links, icons, burger}) || show.header(s, v, {logo, links, icons, burger});
   if (extra) return extra;
   const cats = categoriesOf(c.design).slice(0, 6);
   return `<div class="bar"><span class="burger">${burger}</span>${logo}<nav class="links">${links}</nav>${icons}</div><nav class="pills" aria-label="Categories">${go('shop', 'pill on', 'Everything')}${cats.map(k => go(`shop:${k}`, 'pill', esc(k))).join('')}</nav>`;
@@ -105,7 +107,7 @@ function hero(s: Section, v: string, c: Ctx) {
   const cta = str(s, 'cta') ? go(str(s, 'to'), 'btn', esc(str(s, 'cta'))) : '';
   const kicker = str(s, 'kicker') ? `<span class="kicker"${ed(c, 'kicker')}>${esc(str(s, 'kicker'))}</span>` : '';
   const im = (k: string, cls = '') => pic(str(s, k), '', cls);
-  const extra = more.hero(s, v, c, {title, text, cta, kicker}) || kin.hero(s, v, c, {title, text, cta, kicker}) || near.hero(s, v, {title, text, cta, kicker}, c);
+  const extra = more.hero(s, v, c, {title, text, cta, kicker}) || kin.hero(s, v, c, {title, text, cta, kicker}) || near.hero(s, v, {title, text, cta, kicker}, c) || show.hero(s, v, c, {title, text, cta, kicker});
   if (extra) return extra;
   if (v === 'rounded') return `<div class="stage">${im('image')}${title}</div>`;
   if (v === 'poster') return `<div class="stage">${im('image')}<div class="copy">${title}${text}${cta}</div></div>`;
@@ -123,9 +125,9 @@ function products(s: Section, v: string, c: Ctx) {
   const title = str(s, 'title');
   const h = title || c.edit ? `<h2${ed(c, 'title')}>${esc(title)}</h2>` : '';
   const cta = str(s, 'cta') ? go(str(s, 'to'), 'more', esc(str(s, 'cta'))) : '';
-  const tabs = (label: string) => `<div class="tabs" role="group" aria-label="Filter">${[...cats.map(k => [k, k]), ['', label]].map(([k, l]) => `<button type="button" class="tab${k === tab || (!k && !cats.includes(tab)) ? ' on' : ''}" data-act="tab" data-tab="${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
+  const tabs = (label: string) => `<div class="tabs" role="group" aria-label="Filter">${[['', label], ...cats.map(k => [k, k])].map(([k, l]) => `<button type="button" class="tab${k === tab || (!k && !cats.includes(tab)) ? ' on' : ''}" data-act="tab" data-tab="${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
   const empty = list.length ? '' : '<p class="none">No products here yet.</p>';
-  const extra = more.products(s, v, c, {list, h, cta, tabs: flag(s, 'filters') ? tabs('Everything') : '', empty}) || kin.products(s, v, c, {list, cta, tabs: flag(s, 'filters') ? tabs('Everything') : '', empty, draw: (x, kind) => productCard(x, kind, c)}) || near.products(s, v, c, {list, tabs: flag(s, 'filters') ? tabs('Everything') : '', empty, draw: x => productCard(x, 'raised', c)});
+  const extra = more.products(s, v, c, {list, h, cta, tabs: flag(s, 'filters') ? tabs('Everything') : '', empty}) || kin.products(s, v, c, {list, cta, tabs: flag(s, 'filters') ? tabs('Everything') : '', empty, draw: (x, kind) => productCard(x, kind, c)}) || near.products(s, v, c, {list, tabs: flag(s, 'filters') ? tabs('Everything') : '', empty, draw: x => productCard(x, 'raised', c)}) || show.products(s, v, c, {list, h, cta, tabs: flag(s, 'filters') ? tabs('Everything') : '', empty, draw: x => productCard(x, 'pop', c)});
   if (extra) return extra;
   if (v === 'words') {
     const cols = ui.cols ?? 3;
@@ -141,7 +143,7 @@ function products(s: Section, v: string, c: Ctx) {
 function tiles(s: Section, v: string, c: Ctx) {
   const its = items(s);
   const h = str(s, 'title') ? `<h2${ed(c, 'title')}>${esc(str(s, 'title'))}</h2>` : '';
-  const extra = more.tiles(s, v, c, its) || kin.tiles(s, v, c, its) || near.tiles(s, v, c, its);
+  const extra = more.tiles(s, v, c, its) || kin.tiles(s, v, c, its) || near.tiles(s, v, c, its) || show.tiles(s, v, c, its);
   if (extra) return extra;
   const one = (it: Item, i: number) => {
     const im = pic(it.image, it.title);
@@ -160,7 +162,7 @@ function body(s: Section, v: string, c: Ctx): string {
   const h = (tag = 'h2') => (str(s, 'title') || c.edit ? `<${tag}${ed(c, 'title')}>${esc(str(s, 'title'))}</${tag}>` : '');
   const p = (k = 'text') => (str(s, k) || c.edit ? `<p${ed(c, k)}>${esc(str(s, k))}</p>` : '');
   const its = items(s), ui = c.ui[s.id] ?? {};
-  const extra = near.body(s, v, c, its) || kin.body(s, v, c, its) || more.body(s, v, c, its);
+  const extra = show.body(s, v, c, its) || near.body(s, v, c, its) || kin.body(s, v, c, its) || more.body(s, v, c, its);
   if (extra) return extra;
   switch (s.type) {
     case 'announcement': {
@@ -203,7 +205,7 @@ function body(s: Section, v: string, c: Ctx): string {
       const small = `<div class="fine"><span${ed(c, 'legal')}>${esc(str(s, 'legal'))}</span>${credit.length ? `<span>Sample images: ${credit.map(k => `<a href="${k.href}" target="_blank" rel="noopener noreferrer">${esc(k.label)}</a>`).join(', ')}</span>` : ''}${c.note ? `<span>${esc(c.note)}</span>` : ''}</div>`;
       const note = `<p class="note"${ed(c, 'note')}>${esc(str(s, 'note'))}</p>`;
       if (v === 'wordmark') return `<svg class="mark" viewBox="0 0 1000 ${Math.round(size * 1.08)}" role="img" aria-label="${esc(mark)}"><text x="${500 - size * 0.025}" y="${Math.round(size * 0.86)}" font-size="${size}" text-anchor="middle">${esc(mark)}</text></svg><div class="cols">${note}<div class="groups">${cols}</div></div>${small}`;
-      const own = kin.footer(s, v, c, cols, small) || near.footer(s, v, c, cols, small);
+      const own = kin.footer(s, v, c, cols, small) || near.footer(s, v, c, cols, small) || show.footer(s, v, c, cols, small);
       if (own) return own;
       if (v === 'block') return more.footerBlock(s, c, cols, small);
       if (v === 'columns' || v === 'ledger') return `<div class="cols"><div class="lead"><h2>${esc(mark)}</h2>${note}</div><div class="groups">${cols}</div></div>${small}`;

@@ -1,6 +1,7 @@
 import {MOTION, type Design, type Look, type Motion, type Product, type Section} from './model';
 import {foot, links, m, p, s} from './template-tools';
 import {KIN, KIN_LOOKS, KIN_MOTIONS} from './templates-kin';
+import {SHOW, SHOW_LOOKS, SHOW_MOTIONS} from './templates-show';
 
 const LOOKS: Record<string, Look> = {
   dune: {bg: '#ffffff', surface: '#f2f1ed', text: '#67635b', muted: '#7a766e', line: '#a9a59c', accent: '#67635b', onAccent: '#ffffff', display: 'oxanium', body: 'instrument', radius: 12, button: 'pill', caps: false},
@@ -12,16 +13,15 @@ const LOOKS: Record<string, Look> = {
   iris: {bg: '#ffffff', surface: '#efeeeb', text: '#0c0c0c', muted: '#6b6a66', line: '#d9d7d2', accent: '#5b5d43', onAccent: '#f6f4ec', display: 'inter', weight: 400, mark: 'dmserif', body: 'inter', radius: 0, button: 'square', caps: false},
   cirrus: {bg: '#ffffff', surface: '#eef3fa', text: '#0c1b33', muted: '#5b6b85', line: '#d5dfec', accent: '#1f5fd1', onAccent: '#ffffff', display: 'jakarta', body: 'jakarta', radius: 22, button: 'pill', caps: false},
   avenue: {bg: '#ffffff', surface: '#f4f2f2', text: '#0a0a0a', muted: '#6a6666', line: '#dcd8d8', accent: '#0a0a0a', onAccent: '#ffffff', display: 'archivoblack', body: 'worksans', radius: 0, button: 'square', caps: false},
-  playhouse: {bg: '#f7f4ee', surface: '#ece7dd', text: '#1e1c1a', muted: '#6c665d', line: '#ddd7cb', accent: '#a34e30', onAccent: '#ffffff', display: 'newsreader', weight: 400, body: 'instrument', radius: 3, button: 'square', caps: false},
-  supper: {bg: '#ffffff', surface: '#f3f1ee', text: '#171312', muted: '#6d6562', line: '#dcd7d3', accent: '#6e1a1f', onAccent: '#fbf3ef', display: 'instrument', weight: 400, body: 'instrument', radius: 0, button: 'square', caps: false},
-  haven: {bg: '#ffffff', surface: '#e9eff2', text: '#16232c', muted: '#5a6972', line: '#d3dce1', accent: '#1d3b4c', onAccent: '#ffffff', display: 'outfit', weight: 300, body: 'dmsans', radius: 2, button: 'square', caps: false},
   ...KIN_LOOKS,
+  ...SHOW_LOOKS,
 };
 /** How each template moves. Every one can be changed under Look, Motion. */
 const MOTIONS: Record<string, Partial<Motion>> = {
   dune: {hover: 'morph'}, parade: {hover: 'zoom'}, courtside: {hover: 'shine'}, ribbon: {hover: 'lift'}, halo: {hover: 'zoom'}, remix: {level: 'calm'},
-  iris: {}, cirrus: {hover: 'tilt', cursor: true}, avenue: {hover: 'zoom'}, playhouse: {level: 'calm'}, supper: {level: 'calm'}, haven: {level: 'calm'},
+  iris: {}, cirrus: {hover: 'tilt', cursor: true}, avenue: {hover: 'zoom'},
   ...KIN_MOTIONS,
+  ...SHOW_MOTIONS,
 };
 
 const skincare = () => [
@@ -97,30 +97,6 @@ const fashion = () => [
   p('Lace-Up Ankle Boot', 'Shoes', 159, 'boots-lace', {options: ['36', '37', '38', '39', '40'], swatches: ['#0a0a0a'], tagline: 'Pointed toe, slim heel', rating: 4.4, reviews: 83}),
   p('Everyday Pump', 'Shoes', 139, 'heels-black', {options: ['36', '37', '38', '39', '40', '41'], swatches: ['#0a0a0a', '#c79a78'], compareAt: 165, tagline: 'The one you will resole', rating: 4.7, reviews: 420}),
 ];
-const toys = () => [
-  p('Elephant', 'Animals', 38, 'wood-elephant', {id: 'toy-elephant', tagline: 'From 18 months, one piece', rating: 4.9, reviews: 212, description: 'Cut from one block of beech, sanded by hand and stained with water-based colour. The grain is different on every one.'}),
-  p('Whale', 'Animals', 36, 'wood-whale', {id: 'toy-whale', tagline: 'From 18 months, one piece', badge: 'New', rating: 4.8, reviews: 64}),
-  p('Reef Fish', 'Animals', 24, 'wood-fish', {id: 'toy-fish', tagline: 'From 18 months, one piece', rating: 4.8, reviews: 118}),
-  p('Crocodile', 'Animals', 28, 'wood-crocodile', {id: 'toy-crocodile', tagline: 'From 18 months, one piece', rating: 4.7, reviews: 97}),
-  p('Number Stacker', 'First toys', 64, 'wood-counting', {id: 'toy-counting', tagline: 'From 2 years, 16 pieces', rating: 4.9, reviews: 340}),
-  p('Plain Blocks', 'Building', 79, 'wood-blocks', {id: 'toy-blocks', tagline: 'From 2 years, 60 pieces', badge: 'Most given', rating: 4.9, reviews: 540, options: ['60 pieces', '100 pieces']}),
-  p('Safari Set', 'Sets', 82, 'wood-safari', {id: 'toy-safari', tagline: 'From 18 months, three pieces', rating: 4.9, reviews: 133}),
-  p('Sea Set', 'Sets', 78, 'wood-sea', {id: 'toy-sea', tagline: 'From 18 months, three pieces', rating: 4.8, reviews: 75}),
-  p('Dinosaur Set', 'Sets', 84, 'wood-dinosaurs', {id: 'toy-dinosaurs', tagline: 'From 3 years, three pieces', rating: 4.9, reviews: 167}),
-];
-const menu = () => [
-  p('Bread and Cultured Butter', 'To start', 9, 'sup-bread', {tagline: 'Rye and wheat, baked at four each day'}),
-  p('Clams, Peas, Shallot', 'To start', 24, 'sup-clams', {tagline: 'Steamed in cider, finished with lovage'}),
-  p('Celeriac, Brown Butter', 'To start', 21, 'sup-plate', {tagline: 'Roasted whole, capers, soft egg', badge: 'V'}),
-  p('Ravioli of Ricotta', 'Mains', 29, 'sup-ravioli', {tagline: 'Made each morning, lemon, black pepper', badge: 'V'}),
-  p('Gemelli, Tomato, Basil', 'Mains', 27, 'sup-pasta', {tagline: 'Slow tomatoes, garlic, good oil', badge: 'VG'}),
-  p('Pork Chop, Salt Crust', 'Mains', 38, 'sup-chop', {tagline: 'On the bone, mustard leaves'}),
-  p('Rib of Beef for Two', 'Mains', 110, 'sup-steak', {tagline: 'One kilo, rested for half an hour, watercress'}),
-  p('Tiramisu', 'After', 16, 'sup-cocoa', {tagline: 'Served from the dish', badge: 'V'}),
-  p('Three Cheeses', 'After', 23, 'sup-table', {tagline: 'With quince and oat biscuits', badge: 'V'}),
-  p('House Red', 'Wine', 13, 'sup-wine', {tagline: 'By the glass, or 48 for the bottle'}),
-  p('Three to Taste', 'Wine', 24, 'sup-glasses', {tagline: 'A white, a pink and a red, chosen daily'}),
-];
 const scents = () => [
   p('Salt Marsh', 'Fragrance', 210, 'mar-salt', {tagline: 'Sea lavender, wet stone, cedar', rating: 4.9, reviews: 184, options: ['50 ml', '100 ml'], description: 'Written after a winter walk on the estuary. Dry and mineral at first, then quietly green.\n\nEau de parfum. Made in batches of 400.'}),
   p('Paper Iris', 'Fragrance', 225, 'mar-paper', {tagline: 'Iris root, rice, clean linen', rating: 4.8, reviews: 131, options: ['50 ml', '100 ml']}),
@@ -133,18 +109,13 @@ const scents = () => [
   p('Hand and Body Wash', 'Body', 58, 'mar-pump', {tagline: 'Oat, neroli, a little honey', rating: 4.8, reviews: 88}),
   p('Evening Ritual', 'Body', 165, 'mar-cream', {tagline: 'Oil, cream and soap', rating: 4.9, reviews: 41}),
 ];
-const care = () => [
-  p('First Appointment', 'Appointments', 180, 'hav-visit', {tagline: '50 minutes with a doctor'}),
-  p('Follow-Up', 'Appointments', 95, 'hav-desk', {tagline: '20 minutes, in person or by phone'}),
-  p('Physiotherapy', 'Appointments', 130, 'hav-treat', {tagline: '40 minutes, assessment included'}),
-  p('Small Group Movement', 'Classes', 28, 'hav-class', {tagline: 'Six people, weekday mornings'}),
-  p('Gift Voucher', 'Gifts', 100, 'hav-home', {tagline: 'Valid for three years', options: ['$100', '$200', '$400']}),
-];
 
 export interface Template {id: string; name: string; blurb: string; suits: string; make: () => Design}
 const design = (template: string, name: string, products: Product[], sections: Section[]): Design => ({v: 1, name, template, currency: 'AUD', look: {...LOOKS[template]}, products, sections, motion: {...MOTION, ...MOTIONS[template]}});
 
+const ready = (k: (typeof KIN)[number]): Template => ({id: k.id, name: k.name, blurb: k.blurb, suits: k.suits, make: () => design(k.id, k.name, k.products(), k.sections())});
 export const TEMPLATES: Template[] = [
+  ...SHOW.map(ready),
   {
     id: 'dune', name: 'Dune', blurb: 'Warm greys, rounded panels, one big word per product.', suits: 'Skincare, wellness, small ranges',
     make: () => design('dune', 'dune', skincare(), [
@@ -250,48 +221,6 @@ export const TEMPLATES: Template[] = [
     ]),
   },
   {
-    id: 'playhouse', name: 'Playhouse', blurb: 'Wooden toys on linen, with ages, ratings and pictures you can shop from.', suits: 'Toys, children, gifts, craft makers',
-    make: () => design('playhouse', 'Playhouse', toys(), [
-      s('header', 'block', {logo: 'Playhouse', cta: 'Find a gift', ctaTo: 'shop:Sets', links: links('Animals>shop:Animals', 'Building>shop:Building', 'First toys>shop:First toys', 'Sets>shop:Sets')}),
-      s('hero', 'framed', {kicker: '', title: 'Wooden toys, made to be handed down', text: 'Carved from beech in a workshop of nine, stained with water-based colour and finished with beeswax.', cta: 'Shop all toys', to: 'shop', cta2: 'Toys by age', to2: 'shop:First toys', image: m('wood-hero')}),
-      s('tiles', 'quartet', {title: '', text: '', items: [['wood-floor', 'Animals', 'From 18 months', 'Animals'], ['wood-tower', 'Building', 'From 2 years', 'Building'], ['wood-counting', 'First toys', 'From 2 years', 'First toys'], ['wood-puzzles', 'Sets', 'Ready to give', 'Sets']].map(([i, title, text, c]) => ({image: m(i), title, text, cta: '', to: `shop:${c}`, tag: ''}))}),
-      s('products', 'toybox', {title: 'In the workshop now', cta: 'All toys', limit: 9, filters: true}),
-      s('media', 'story', {kicker: 'How they are made', title: 'Drawn by hand, then cut, sanded and oiled', text: 'Each animal starts as a pencil drawing. We cut it in one piece, so there is nothing to come loose and nothing to swallow.', cta: '', items: [{image: m('wood-draw'), title: 'Wood', text: 'European beech and maple, dried for two years', to: 'shop'}, {image: '', title: 'Colour', text: 'Water-based stain, tested to the toy safety standard', to: 'shop'}, {image: '', title: 'Repairs', text: 'Send it back at any age and we will mend it', to: 'shop'}]}),
-      s('hotspots', 'mosaic', {title: 'Shop the picture', items: [{image: m('wood-table'), x: '60', y: '76', to: 'product:toy-dinosaurs'}, {image: m('wood-domino'), x: '46', y: '70', to: 'product:toy-blocks'}, {image: m('wood-hands'), x: '52', y: '62', to: 'product:toy-dinosaurs'}, {image: m('wood-pair'), x: '46', y: '66', to: 'product:toy-safari'}]}),
-      s('faq', 'lines', {title: 'Before you buy', items: [{title: 'Is the colour safe to chew?', text: 'Yes. It is water-based and meets the toy safety standard for children under three.'}, {title: 'How do we clean them?', text: 'Wipe with a damp cloth and dry straight away. A little beeswax once a year keeps the surface soft.'}, {title: 'Do you wrap gifts?', text: 'Yes, in plain paper with cotton string and a card written by hand.'}]}),
-      s('newsletter', 'ruled', {title: 'New animals, twice a year', text: 'We write when there is something to show.', cta: 'Subscribe'}),
-      s('footer', 'ledger', {wordmark: 'Playhouse', legal: '© Playhouse', note: 'Workshop open Thursday to Saturday, ten until four.', links: foot('Shop>Animals>shop:Animals', 'Shop>Building>shop:Building', 'Shop>Sets>shop:Sets', 'Help>Repairs', 'Help>Delivery and returns', 'Elsewhere>Instagram>https://instagram.com')}),
-    ]),
-  },
-  {
-    id: 'supper', name: 'Supper', blurb: 'A bright dining room, a printed-style menu and a table request form.', suits: 'Restaurants, cafés, wine bars, takeaway',
-    make: () => design('supper', 'Supper', menu(), [
-      s('header', 'atelier', {logo: 'Supper', cta: 'Order for pickup', ctaTo: 'shop', links: links('Menu>shop', 'Wine>shop:Wine', 'The room>home')}),
-      s('hero', 'opening', {title: 'Lunch, dinner and a long table', text: 'A neighbourhood dining room with forty seats. The menu is short and changes when the market does.', cta: 'See the menu', to: 'shop', cta2: 'Call to book', to2: 'tel:+61000000000', image: m('sup-room'), image2: m('sup-hero'), badges: [{title: 'Lunch', text: 'Wednesday to Sunday, 12 to 3'}, {title: 'Dinner', text: 'Tuesday to Saturday, 5.30 to 10'}, {title: 'Address', text: '14 Example Lane'}]}),
-      s('products', 'menu', {title: 'Menu', text: 'Tell us about allergies when you order. The kitchen can change most plates.', cta: 'Order for pickup', limit: 12, filters: false}),
-      s('tiles', 'quartet', {title: 'From the kitchen', text: 'Pasta is rolled before lunch, bread comes out at four, and the wine list fits on one page.', items: [['sup-ravioli', 'Pasta, every morning', '', 'Mains'], ['sup-bread', 'Bread, out at four', '', 'To start'], ['sup-wine', 'Thirty wines, all by the glass', '', 'Wine']].map(([i, title, text, c]) => ({image: m(i), title, text, cta: '', to: c ? `shop:${c}` : 'shop', tag: ''}))}),
-      s('media', 'story', {flip: true, title: 'The long table', text: 'Sixteen seats at the back of the room, for birthdays, wakes and everything in between. One menu, brought to the table to share.', cta: 'Ask about a date', to: 'mailto:hello@example.com', items: [{image: m('sup-pass'), title: 'Seats', text: 'Ten to sixteen', to: 'shop'}, {image: '', title: 'Menu', text: '95 a head, four courses', to: 'shop'}, {image: '', title: 'Notice', text: 'A week is usually enough', to: 'shop'}]}),
-      s('booking', 'table', {title: 'Request a table', text: 'We confirm by email. For more than eight people, please call.', image: m('sup-table'), services: 'Dinner, Lunch', times: '12:00 pm, 1:30 pm, 5:30 pm, 7:00 pm, 8:30 pm', guests: true, cta: 'Request table'}),
-      s('footer', 'ledger', {wordmark: 'Supper', legal: '© Supper', note: '14 Example Lane. Step-free entrance from the lane.', links: foot('Eat>Menu>shop', 'Eat>Wine>shop:Wine', 'Contact>Email>mailto:hello@example.com', 'Contact>Call>tel:+61000000000', 'Elsewhere>Instagram>https://instagram.com')}),
-    ]),
-  },
-  {
-    id: 'haven', name: 'Haven', blurb: 'A clear, calm clinic site with services, figures and appointment requests.', suits: 'Clinics, practices, care, any service by appointment',
-    make: () => design('haven', 'Haven', care(), [
-      s('header', 'clinic', {logo: 'Haven', phone: '03 5550 0123', cta: 'Book an appointment', ctaTo: 'shop:Appointments', links: links('Appointments>shop:Appointments', 'Classes>shop:Classes', 'Gift vouchers>shop:Gifts')}),
-      s('hero', 'badges', {kicker: 'Private medical practice, est. 2014', title: 'Care with time to listen', text: 'Appointments last as long as they need to, and you see the same doctor each time.', cta: 'Book an appointment', to: 'shop:Appointments', cta2: 'See all services', to2: 'shop', image: m('hav-hero'), badges: [{title: '50 min', text: 'first appointment'}, {title: '2 days', text: 'typical wait'}, {title: '6', text: 'doctors and therapists'}]}),
-      s('perks', 'plain', {title: '', items: [{text: 'No referral needed', note: 'Book directly, online or by phone', icon: 'chat'}, {text: 'One doctor', note: 'Your notes stay with the person who knows you', icon: 'star'}, {text: 'Clear fees', note: 'Listed beside every service', icon: 'lock'}, {text: 'Step-free access', note: 'Parking at the door', icon: 'truck'}]}),
-      s('media', 'story', {title: 'A small practice, run by the people who work in it', text: 'Haven was opened by two doctors who wanted longer appointments. There are six of us now, and we still keep Friday afternoons free for calls.', items: [{image: m('hav-consult'), title: 'Before', text: 'We read your history before you arrive', to: 'shop'}, {image: '', title: 'During', text: 'You leave with a written plan', to: 'shop'}, {image: '', title: 'After', text: 'We call within the week', to: 'shop'}]}),
-      s('tiles', 'services', {title: 'What we do', text: 'If something else would suit you better, we will say so and write the referral.', items: [['hav-visit', 'General practice', 'Longer consultations, health checks, prescriptions and referrals.', 'Appointments'], ['hav-treat', 'Physiotherapy', 'Assessment and hands-on treatment, with exercises you can keep up.', 'Appointments'], ['hav-move', 'Movement classes', 'Six people at most. A chair is always within reach.', 'Classes'], ['hav-rest', 'Recovery at home', 'Visits after surgery or illness, for as many weeks as you need.', 'Appointments']].map(([i, title, text, c]) => ({image: m(i), title, text, cta: 'View', to: `shop:${c}`, tag: ''}))}),
-      s('stats', 'count', {title: '', items: [{title: '12', text: 'years in the same building, with most of the same patients'}, {title: '50 min', text: 'for every first appointment'}, {title: '94%', text: 'see the same doctor each visit'}, {title: '2 days', text: 'typical wait for an appointment'}, {title: '6', text: 'doctors and therapists'}]}, {bg: '#e9eff2', fg: '#16232c'}),
-      s('journal', 'grid', {title: 'Practice notes', items: [{image: m('hav-meal'), title: 'Eating well when cooking feels like work', meta: '4 minute read', to: 'home'}, {image: m('hav-read'), title: 'What to bring to a first appointment', meta: '2 minute read', to: 'home'}, {image: m('hav-class'), title: 'Starting to move again after an injury', meta: '5 minute read', to: 'home'}]}),
-      s('quotes', 'cards', {title: 'From patients'}),
-      s('faq', 'lines', {title: 'Common questions', items: [{title: 'Do I need a referral?', text: 'No. You can book directly, and we will write to your doctor if you want us to.'}, {title: 'What should I bring?', text: 'A list of anything you take regularly, and any recent results.'}, {title: 'Can someone come with me?', text: 'Of course. There is room for a second chair in every consulting room.'}, {title: 'What if I need to cancel?', text: 'Let us know a day ahead and there is nothing to pay.'}]}),
-      s('booking', 'card', {title: 'Request an appointment', text: 'Choose a day and time. We confirm by email within one working day.', image: m('hav-room'), services: 'General practice, Physiotherapy, Movement class, Not sure yet', cta: 'Send request'}),
-      s('footer', 'ledger', {wordmark: 'Haven', legal: '© Haven', note: 'Weekdays, 8 am to 6 pm. In an emergency, call your local emergency number.', links: foot('Visit>Appointments>shop:Appointments', 'Visit>Classes>shop:Classes', 'Visit>Gift vouchers>shop:Gifts', 'Contact>Email>mailto:hello@example.com', 'Contact>Call>tel:0355500123')}, {bg: '#16232c', fg: '#e9eff2'}),
-    ]),
-  },
-  {
     id: 'remix', name: 'Marlow', blurb: 'A fragrance and beauty house. Large portraits, one quiet card, plenty of white.', suits: 'Fragrance, beauty, jewellery, small luxury ranges',
     make: () => design('remix', 'Marlow', scents().map(x => ({...x, brand: 'Marlow'})), [
       s('header', 'atelier', {logo: 'Marlow', cta: '', links: links('Fragrance>shop:Fragrance', 'Colour>shop:Colour', 'Body>shop:Body')}),
@@ -305,7 +234,7 @@ export const TEMPLATES: Template[] = [
       s('footer', 'ledger', {wordmark: 'Marlow', legal: '© Marlow', note: 'Orders are packed by hand and leave within two working days.', links: foot('Shop>Fragrance>shop:Fragrance', 'Shop>Colour>shop:Colour', 'Shop>Body>shop:Body', 'Help>Delivery and returns', 'Help>Contact>mailto:hello@example.com', 'Elsewhere>Instagram>https://instagram.com')}),
     ]),
   },
-  ...KIN.map(k => ({id: k.id, name: k.name, blurb: k.blurb, suits: k.suits, make: () => design(k.id, k.name, k.products(), k.sections())})),
+  ...KIN.map(ready),
 ];
 
 export const blankDesign = (): Design => ({

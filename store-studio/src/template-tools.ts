@@ -3,7 +3,7 @@ import {defOf} from './storefront/sections';
 
 export const m = (n: string) => `media:${n}`;
 export const s = (type: string, variant: string, props: Props = {}, extra: Partial<Section> = {}): Section => ({
-  id: uid(), type, variant, props: {...structuredClone(defOf(type)!.defaults), ...props}, ...extra,
+  id: uid(), type, variant, props: {...structuredClone({...defOf(type)!.defaults, ...defOf(type)!.presets?.[variant]}), ...props}, ...extra,
 });
 export const links = (...l: string[]): Item[] => l.map(x => {
   const [label, to = 'shop'] = x.split('>');

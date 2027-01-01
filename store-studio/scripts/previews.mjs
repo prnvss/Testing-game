@@ -8,7 +8,7 @@ const base = process.argv[2] ?? 'http://localhost:5180';
 const at = p => fileURLToPath(new URL(`../public/previews/${p}`, import.meta.url));
 mkdirSync(at('blocks'), {recursive: true});
 const jobs = [
-  ...['dune', 'parade', 'courtside', 'ribbon', 'halo', 'iris', 'cirrus', 'avenue', 'playhouse', 'supper', 'haven', 'remix', 'linden', 'prism', 'aster', 'koi', 'stacked', 'monolith', 'kindred', 'spectrum'].map(id => ({url: `store.html?template=${id}`, file: `${id}.jpg`, h: 1080, scale: 0.8334, wait: 3200})),
+  ...['aldwin', 'osteria', 'carrow', 'dune', 'parade', 'courtside', 'ribbon', 'halo', 'iris', 'cirrus', 'avenue', 'playhouse', 'supper', 'haven', 'remix', 'linden', 'prism', 'aster', 'koi', 'stacked', 'monolith', 'kindred', 'spectrum'].map(id => ({url: `store.html?template=${id}`, file: `${id}.jpg`, h: 1080, scale: 0.8334, wait: 3200})),
   ...SECTIONS.flatMap(d => d.styles.filter(s => !s.old).map(s => ({url: `preview.html?block=${d.type}/${s.id}`, file: `blocks/${d.type}-${s.id}.jpg`, h: 960, scale: 0.36, wait: 700}))),
 ].filter(j => new RegExp(process.argv[3] ?? '').test(j.file));
 const browser = await chromium.launch();
@@ -22,7 +22,7 @@ await Promise.all(Array.from({length: 6}, async () => {
     const clip = job.file.startsWith('blocks/') ? await page.evaluate(() => {
       const host = document.getElementById('store');
       const el = host.shadowRoot.querySelector('.s');
-      const whole = el.matches('.header-strip,.header-tint,.header-night,.header-brush,.header-diner,.header-mono,.header-care,.header-classic,.header-twoline,.statement-bar,.statement-invite,.stats-icons,.stats-bars,.statement-promo,.tiles-rounds,.tiles-promos,.tiles-quad,.perks-band,.perks-gems,.perks-dusk,.perks-discs,.stats-boxed,.stats-soft,.stats-ruled,.logos-labelled,.footer');
+      const whole = el.matches('.header-capsule,.newsletter-morph,.header-strip,.header-tint,.header-night,.header-brush,.header-diner,.header-mono,.header-care,.header-classic,.header-twoline,.statement-bar,.statement-invite,.stats-icons,.stats-bars,.statement-promo,.tiles-rounds,.tiles-promos,.tiles-quad,.perks-band,.perks-gems,.perks-dusk,.perks-discs,.stats-boxed,.stats-soft,.stats-ruled,.logos-labelled,.footer');
       const tall = el.offsetHeight, wide = whole || tall > 560 || tall < 5 && el.matches('.divider') ? 1440 : Math.max(tall ? 760 : 620, Math.min(1440, tall * 1.9));
       const high = wide / 1.5;
       const gap = tall ? Math.max(0, (high - tall) / 2) : 0;

@@ -25,7 +25,7 @@ A zip with `START-HERE.html` (a full illustrated guide, pictures in `guide/`) an
 
 ## Ready-made WordPress themes
 
-The gallery also offers complete GPL themes (Neve, Woostify, Foodbook). Each is the original theme with our photos, a starter site, a **My website** setup screen and TJ Frames x PS Websites as publisher. They download or sell the same way as a design, with their own version of the guide.
+The plugin also carries complete GPL themes (Neve, Woostify, Foodbook). They are no longer shown in the gallery: the designs Aldwin, Carrow and Osteria replace them there, and can be edited like any other. Each theme is the original theme with our photos, a starter site, a **My website** setup screen and TJ Frames x PS Websites as publisher. They download or sell the same way as a design, with their own version of the guide.
 
 To add another one:
 
