@@ -1,0 +1,1 @@
+<section class="cta" data-cut="50,3 50,24"><div class="pic"><?php echo bx_img('shears', '', 'data-drift="12"'); ?></div><div class="in"><h2 class="big"><span class="mask"><span>Book a chair</span></span></h2><p>Pick a shop, a service and a time. It takes under a minute.</p><?php echo bx_ready() ? bx_book_link('Find a time', [], 'btn xl') : ''; ?></div></section>
